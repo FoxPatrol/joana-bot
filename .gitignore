@@ -1,0 +1,7 @@
+node_modules/
+.env
+music/
+models/
+__pycache__/
+.claude/.session-edits/
+.claude/settings.local.json
