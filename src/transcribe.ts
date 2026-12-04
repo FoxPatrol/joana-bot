@@ -1,51 +1,25 @@
-import sherpa, { type OfflineRecognizer } from 'sherpa-onnx-node';
-import { join } from 'node:path';
-import {
-  MAX_UTTERANCE_SAMPLES,
-  SPEECH_DECODER_FILE,
-  SPEECH_DECODING,
-  SPEECH_ENCODER_FILE,
-  SPEECH_FEATURE_DIM,
-  SPEECH_JOINER_FILE,
-  SPEECH_MODEL_FOLDER,
-  SPEECH_MODEL_TYPE,
-  SPEECH_PROVIDER,
-  SPEECH_SAMPLE_RATE,
-  SPEECH_THREADS,
-  SPEECH_TOKENS_FILE,
-  TRANSCRIPT_WINDOW_SAMPLES,
-  WAKE_WORD_SCORE,
-  WAKE_WORD_TOKENS,
-} from './consts.ts';
+import { MAX_UTTERANCE_SAMPLES, TRANSCRIPT_WINDOW_SAMPLES } from './consts.ts';
 import { words } from './match.ts';
+import { SPEECH_MODEL } from './settings.ts';
 import type { Transcribe } from './types.ts';
 
-let recognizer: OfflineRecognizer | undefined;
+// Imported on demand, so only the model in use loads its native library. See docs/speech-models.md to add one.
+const MODELS: Record<string, () => Promise<{ load: () => Promise<Transcribe> }>> = {
+  parakeet: () => import('./models/parakeet.ts'),
+  voxtral: () => import('./models/voxtral.ts'),
+};
+
+let loading: Promise<Transcribe> | undefined;
 
 /** Loads the model once, and returns a function that transcribes one utterance. */
-export function loadTranscriber(): Transcribe {
-  const loaded = (recognizer ??= new sherpa.OfflineRecognizer({
-    featConfig: { sampleRate: SPEECH_SAMPLE_RATE, featureDim: SPEECH_FEATURE_DIM },
-    modelConfig: {
-      transducer: {
-        encoder: join(SPEECH_MODEL_FOLDER, SPEECH_ENCODER_FILE),
-        decoder: join(SPEECH_MODEL_FOLDER, SPEECH_DECODER_FILE),
-        joiner: join(SPEECH_MODEL_FOLDER, SPEECH_JOINER_FILE),
-      },
-      tokens: join(SPEECH_MODEL_FOLDER, SPEECH_TOKENS_FILE),
-      modelType: SPEECH_MODEL_TYPE,
-      numThreads: SPEECH_THREADS,
-      provider: SPEECH_PROVIDER,
-    },
-    decodingMethod: SPEECH_DECODING,
-    hotwordsScore: WAKE_WORD_SCORE,
-  }));
+export function loadTranscriber() {
+  return (loading ??= loadModel());
+}
 
-  return async (samples) => {
-    const stream = loaded.createStream(WAKE_WORD_TOKENS);
-    stream.acceptWaveform({ samples, sampleRate: SPEECH_SAMPLE_RATE });
-    return (await loaded.decodeAsync(stream)).text.trim();
-  };
+async function loadModel() {
+  const importModel = MODELS[SPEECH_MODEL];
+  if (!importModel) throw new Error(`SPEECH_MODEL is "${SPEECH_MODEL}", but must be one of: ${Object.keys(MODELS).join(', ')}`);
+  return (await importModel()).load();
 }
 
 /** Transcribes one person's utterance again after each half second of speech. */

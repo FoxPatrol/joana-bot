@@ -1,0 +1,9 @@
+[
+  {"file":"000-pt-command.ogg","lang":"pt","set":"command","text":"Joana, toca Africa dos Toto."},
+  {"file":"044-pt-command.ogg","lang":"pt","set":"command","text":"Joana, salta esta música."},
+  {"file":"087-pt-trap.ogg","lang":"pt","set":"trap","text":"A Giovana gosta de música."},
+  {"file":"091-en-command.ogg","lang":"en","set":"command","text":"Joana, play Billie Jean."},
+  {"file":"130-en-command.ogg","lang":"en","set":"command","text":"Joana, pause the music."},
+  {"file":"146-en-trap.ogg","lang":"en","set":"trap","text":"Show Anna the map."},
+  {"file":"162-en-command.ogg","lang":"en","set":"command","text":"Joana, resume."}
+]

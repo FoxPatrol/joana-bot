@@ -40,28 +40,13 @@ export const MAX_MISSED_FRAMES = 250;
 
 export const SPEECH_SAMPLE_RATE = 16_000;
 export const SPEECH_CHANNELS = 1;
-export const SPEECH_FEATURE_DIM = 80;
-export const SPEECH_PROVIDER = 'cpu';
 export const INT16_SCALE = 32_768;
 export const BYTES_PER_SAMPLE = 2;
 export const UTTERANCE_END_MS = 500;
 
 export const SPEECH_MODEL_FOLDER = 'models/speech';
-export const SPEECH_ENCODER_FILE = 'encoder.int8.onnx';
-export const SPEECH_DECODER_FILE = 'decoder.int8.onnx';
-export const SPEECH_JOINER_FILE = 'joiner.int8.onnx';
-export const SPEECH_TOKENS_FILE = 'tokens.txt';
-export const SPEECH_MODEL_TYPE = 'nemo_transducer';
 // As words() returns it.
 export const WAKE_WORD = 'joana';
-// "Joana" in pieces from the model's tokens.txt. The model would otherwise write "Jonah" or "Donna" in English.
-export const WAKE_WORD_TOKENS = '▁Jo ana';
-// Higher hears the name more often, also when nobody said it. Measured, see PLAN.md.
-export const WAKE_WORD_SCORE = 4;
-// Hints such as WAKE_WORD_TOKENS work only with this method.
-export const SPEECH_DECODING = 'modified_beam_search';
-// A third faster than one. Four gain little more.
-export const SPEECH_THREADS = 2;
 // Half a second.
 export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
 // Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.

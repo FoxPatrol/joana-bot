@@ -1,6 +1,10 @@
 services:
   bot:
-    build: .
+    build:
+      context: .
+      # From .env. The Dockerfile has the default.
+      args:
+        - SPEECH_MODEL
     init: true
     restart: unless-stopped
     env_file: .env

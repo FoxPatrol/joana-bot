@@ -103,6 +103,7 @@ Speech is turned into text on our machine. Measured on 2026-12-04 on the develop
 | Model                                   | Parameters | On disk | Process memory | Time                    | Exact        | Notes                                                                         |
 | --------------------------------------- | ---------- | ------- | -------------- | ----------------------- | ------------ | ----------------------------------------------------------------------------- |
 | **Parakeet TDT 0.6B v3, int8** (in use) | 600M       | 670 MB  | about 0.9 GB   | 0.3 s for 2 s of speech | Not measured | 25 European languages, including Portuguese                                   |
+| Voxtral Mini 4B Realtime, 4-bit         | 4B         | 2.83 GB | 3.6 GB         | 4.0 s, eight threads    | Not measured | 13 languages, including Portuguese. Measured on other clips, see below        |
 | Parakeet TDT 0.6B v2, int8              | 600M       | 632 MB  | 0.9 GB         | 0.22 s                  | 34 of 60     | English only                                                                  |
 | Whisper large-v3 turbo, int8            | 809M       | 989 MB  | 1.7 GB         | 2.4 s                   | 36 of 60     | Too slow for the 3-second goal                                                |
 | Whisper small.en, int8                  | 244M       | 359 MB  | 0.9 GB         | 1.2 s                   | 32 of 60     |                                                                               |
@@ -113,11 +114,13 @@ Speech is turned into text on our machine. Measured on 2026-12-04 on the develop
 
 The log transcribes a person's utterance again after each half second. With v3 and two threads, that takes 0.16 s for one second of speech, 0.6 s for five and 1.1 s for ten. On long speech the log therefore updates less often than every half second, and one speaker keeps up to two cores busy.
 
+`SPEECH_MODEL` in `.env` picks the model. [docs/speech-models.md](docs/speech-models.md) has the steps and the rules for a swap. Voxtral was measured against v3 with them and failed: about 5 s to respond instead of 0.7 s, and fewer commands recognized. The [report](bench/results/2026-12-04-parakeet-voxtral.md) has all numbers.
+
 Hosted services such as Deepgram were considered first and ruled out, because the audio would leave our machine.
 
 ### Wake word
 
-The speech-to-text model is told to expect "Joana", which it would otherwise write as "Jonah" or "Donna" in English. `WAKE_WORD_SCORE` in `src/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
+The speech-to-text model is told to expect "Joana", which it would otherwise write as "Jonah" or "Donna" in English. `PARAKEET_WAKE_SCORE` in `src/models/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
 
 Measured on 2026-12-04 with v3 and computer-generated voices: in each language, 60 phrases that contain the name and 60 with similar sounds such as "Giovana", "João", "Johanna" and "show Anna". Portuguese used two Brazilian voices and one European, English used six voices that say "Jo-anna". Real voices in a call will score differently, and ordinary conversation was not tested.
 
@@ -249,7 +252,7 @@ flowchart LR
   W <-->|samples and text,<br/>this PC only| S
 ```
 
-**Builds on the `models` branch** (worktree `joana-bot-models`, not committed yet). It adds `SPEECH_MODEL`, one file for each model in `src/models/`, Voxtral through the `transcribe-cpp` package, and a benchmark. Finish and merge it first.
+**Builds on the swappable speech models**, described in [docs/speech-models.md](docs/speech-models.md): `SPEECH_MODEL`, one file for each model in `src/models/`, Voxtral through the `transcribe-cpp` package, and a benchmark.
 
 Checked on this PC on 2026-12-04:
 
@@ -314,7 +317,7 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | YouTube changes break `yt-dlp`                               | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing              |
 | YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account                   |
-| The model mishears "Joana"                                   | Adjust `WAKE_WORD_SCORE`, or try another name                                                     |
+| The model mishears "Joana"                                   | Adjust `PARAKEET_WAKE_SCORE`, or try another name                                                 |
 | Song titles are transcribed wrongly                          | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
 | Music from someone's speakers triggers the bot               | Recommend headphones, and require the wake word for every command                                 |
 

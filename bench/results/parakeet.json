@@ -1,0 +1,2455 @@
+{
+ "name": "parakeet",
+ "date": "2026-12-04T20:23:41.670Z",
+ "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+ "metrics": {
+  "Response, one speaker, median": "0.74 s",
+  "Response, one speaker, 95% under": "0.89 s",
+  "Response, two speakers, median": "0.80 s",
+  "Response, two speakers, 95% under": "0.92 s",
+  "Finished command to text, median": "0.24 s",
+  "Audio seconds transcribed per second": "8.2",
+  "CPU seconds per audio second": "0.43",
+  "Peak memory": "1.31 GB",
+  "Load time": "2.80 s",
+  "Model on disk": "0.67 GB",
+  "Word errors, human speech, en": "3.2%",
+  "Word errors, commands, en": "19.0%",
+  "Name heard, en": "54 of 60",
+  "False wakes, en": "1 of 30",
+  "Right command, en": "50 of 60",
+  "Right song name, en": "13 of 27",
+  "Word errors, human speech, pt": "5.3%",
+  "Word errors, commands, pt": "27.4%",
+  "Name heard, pt": "58 of 60",
+  "False wakes, pt": "1 of 30",
+  "Right command, pt": "52 of 60",
+  "Right song name, pt": "4 of 24"
+ },
+ "alone": [
+  775.5528410000261,
+  860.0743619999848,
+  767.0686099999875,
+  723.1681050000188,
+  725.9871339999954,
+  710.8763180000242,
+  697.3599030000041,
+  773.9012259999872,
+  708.0006369999901,
+  784.6273320000037,
+  697.1584420000145,
+  692.3976010000042,
+  722.5586939999775,
+  737.1956900000223,
+  850.920530000003,
+  863.0500480000046,
+  736.6794899999804,
+  716.1061599999957,
+  760.6461940000008,
+  717.7080640000058,
+  749.2519620000094,
+  753.9111590000102,
+  779.6009149999882,
+  659.532704000012,
+  703.9774509999843,
+  661.5662389999779,
+  710.5104410000204,
+  730.5038349999813,
+  885.9362820000097,
+  782.4038869999931,
+  772.4423700000043,
+  737.1659360000049,
+  735.8516250000102,
+  707.1295120000141,
+  833.6796260000265,
+  1480.0960959999938,
+  974.4022180000029,
+  781.7048049999867,
+  724.4263219999848,
+  691.7476250000182
+ ],
+ "together": [
+  798.6145729999989,
+  827.3730159999977,
+  797.6962070000009,
+  728.3567029999977,
+  738.4898040000116,
+  733.6829429999925,
+  761.4309620000131,
+  800.2327020000084,
+  787.8093050000025,
+  821.7774409999838,
+  805.4476589999977,
+  808.8873260000255,
+  781.3444620000082,
+  781.1545059999917,
+  891.0971520000021,
+  854.5187470000237,
+  749.5969249999616,
+  845.3782960000099,
+  772.7766599999741,
+  728.0930830000434,
+  783.1508809999796,
+  807.5689530000091,
+  806.462675000017,
+  672.0242849999922,
+  688.1544909999939,
+  676.369021999999,
+  714.9451609999523,
+  741.8818319999846,
+  922.7498219999834,
+  966.4459940000088,
+  797.0988389999839,
+  742.172733000014,
+  814.3051550000091,
+  828.5942819999764,
+  912.2158869999694,
+  908.2532689999789,
+  959.9304780000239,
+  796.3637350000208,
+  797.2919029999757,
+  733.3026210000389
+ ],
+ "heard": [
+  {
+   "file": "000-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Africa dos Toto.",
+   "heard": "Joana, toca a frica dos toques.",
+   "seconds": 2.1995625,
+   "ms": 296.8879820000002
+  },
+  {
+   "file": "001-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca a música Billie Jean.",
+   "heard": "Joana, toca a música Beligia.",
+   "seconds": 2.234375,
+   "ms": 288.30200400000103
+  },
+  {
+   "file": "002-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, podes tocar Bohemian Rhapsody.",
+   "heard": "Joana, podcast.",
+   "seconds": 2.3853125,
+   "ms": 302.7778130000006
+  },
+  {
+   "file": "003-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Garota de Ipanema por favor.",
+   "heard": "Joana, toca a garota de Ipanema, por favor.",
+   "seconds": 2.722,
+   "ms": 332.7909189999991
+  },
+  {
+   "file": "004-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, põe Wonderwall.",
+   "heard": "Joana, booi onderwal.",
+   "seconds": 1.5261875,
+   "ms": 201.97670899999866
+  },
+  {
+   "file": "005-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, mete Poker Face da Lady Gaga.",
+   "heard": "Joana, medo porque faço da mãe de gaga.",
+   "seconds": 2.80325,
+   "ms": 340.6807659999977
+  },
+  {
+   "file": "006-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Evidências.",
+   "heard": "Joana, toca evidências.",
+   "seconds": 2.1066875,
+   "ms": 265.36956199999986
+  },
+  {
+   "file": "007-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Amália Rodrigues.",
+   "heard": "Joana, toca mal e Rodrigues.",
+   "seconds": 2.037,
+   "ms": 256.6407050000016
+  },
+  {
+   "file": "008-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa.",
+   "heard": "Do you want a pause up?",
+   "seconds": 1.3984375,
+   "ms": 195.3804909999999
+  },
+  {
+   "file": "009-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa a música.",
+   "heard": "Joana, pausa a música.",
+   "seconds": 1.7235625,
+   "ms": 219.35857499999838
+  },
+  {
+   "file": "010-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, faz pausa.",
+   "heard": "Joana, faz pausa.",
+   "seconds": 1.677125,
+   "ms": 214.2723589999987
+  },
+  {
+   "file": "011-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua.",
+   "heard": "Joana, continuo.",
+   "seconds": 1.572625,
+   "ms": 205.48153900000034
+  },
+  {
+   "file": "012-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua a música.",
+   "heard": "Deixa continua a música.",
+   "seconds": 1.8164375,
+   "ms": 236.42790300000343
+  },
+  {
+   "file": "013-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, retoma.",
+   "heard": "Joana Kto.",
+   "seconds": 1.4565,
+   "ms": 199.2096399999973
+  },
+  {
+   "file": "014-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, salta esta música.",
+   "heard": "Joana, salta esta música.",
+   "seconds": 1.862875,
+   "ms": 237.2491880000016
+  },
+  {
+   "file": "015-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima.",
+   "heard": "Joana, próxima.",
+   "seconds": 1.6306875,
+   "ms": 212.84087700000237
+  },
+  {
+   "file": "016-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima música.",
+   "heard": "Joana, próxima música.",
+   "seconds": 1.839625,
+   "ms": 234.62917200000084
+  },
+  {
+   "file": "017-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, passa à frente.",
+   "heard": "Joana, passa à frente.",
+   "seconds": 1.8860625,
+   "ms": 246.55516600000192
+  },
+  {
+   "file": "018-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para a música.",
+   "heard": "Joana, pra música.",
+   "seconds": 1.5958125,
+   "ms": 214.53970599999957
+  },
+  {
+   "file": "019-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para de tocar.",
+   "heard": "Joana, para tocar.",
+   "seconds": 1.74675,
+   "ms": 222.123051999999
+  },
+  {
+   "file": "020-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O João já chegou a casa.",
+   "heard": "Deixa eu já chegar a casa.",
+   "seconds": 1.5378125,
+   "ms": 215.13670000000275
+  },
+  {
+   "file": "021-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Ana foi à praia ontem.",
+   "heard": "Ah, não foi a praia ontem.",
+   "seconds": 1.5958125,
+   "ms": 210.82898099999875
+  },
+  {
+   "file": "022-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O Joaquim toca guitarra.",
+   "heard": "O Juquinto acreditava.",
+   "seconds": 1.6306875,
+   "ms": 220.95383800000127
+  },
+  {
+   "file": "023-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Estou com dor no joelho.",
+   "heard": "Estou com dor no joelho.",
+   "seconds": 1.4333125,
+   "ms": 190.69592399999965
+  },
+  {
+   "file": "024-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Susana vem jantar connosco.",
+   "heard": "A Susana vem jantar connosco.",
+   "seconds": 2.06025,
+   "ms": 259.55774200000087
+  },
+  {
+   "file": "025-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Vamos jogar outra vez?",
+   "heard": "Vamos jogar outra vez.",
+   "seconds": 1.64225,
+   "ms": 213.24760100000276
+  },
+  {
+   "file": "026-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Já anda a chover outra vez.",
+   "heard": "Está lá chover outra vez.",
+   "seconds": 1.7003125,
+   "ms": 227.1291459999993
+  },
+  {
+   "file": "027-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Giovana gosta de música.",
+   "heard": "A Gilvanda gosta de música.",
+   "seconds": 1.8745,
+   "ms": 241.3461900000002
+  },
+  {
+   "file": "028-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Foi uma longa jornada.",
+   "heard": "Foi uma longa jornada.",
+   "seconds": 1.677125,
+   "ms": 212.76691700000083
+  },
+  {
+   "file": "029-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Encontrei uma joaninha no jardim.",
+   "heard": "Encontrei uma junina no jardim.",
+   "seconds": 2.0254375,
+   "ms": 262.2068619999991
+  },
+  {
+   "file": "030-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Africa dos Toto.",
+   "heard": "Joana, toca a frica dos Toto.",
+   "seconds": 2.22275,
+   "ms": 280.0288099999998
+  },
+  {
+   "file": "031-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca a música Billie Jean.",
+   "heard": "Joana, toca música Belize.",
+   "seconds": 2.32725,
+   "ms": 336.67598700000235
+  },
+  {
+   "file": "032-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, podes tocar Bohemian Rhapsody.",
+   "heard": "Joana pode estocar bonito, Epsode.",
+   "seconds": 2.3809375,
+   "ms": 340.2582450000009
+  },
+  {
+   "file": "033-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Garota de Ipanema por favor.",
+   "heard": "Joana, toca a garota de Ipanema, por favor.",
+   "seconds": 2.7568125,
+   "ms": 341.5091169999978
+  },
+  {
+   "file": "034-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, põe Wonderwall.",
+   "heard": "Joana Põe um Derwall.",
+   "seconds": 1.653875,
+   "ms": 228.8480070000005
+  },
+  {
+   "file": "035-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, mete Poker Face da Lady Gaga.",
+   "heard": "Joana, mete poquer face da Lady Gaga.",
+   "seconds": 2.896125,
+   "ms": 358.45986099999936
+  },
+  {
+   "file": "036-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Evidências.",
+   "heard": "Joana toca evidências.",
+   "seconds": 2.0254375,
+   "ms": 258.58566300000166
+  },
+  {
+   "file": "037-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Amália Rodrigues.",
+   "heard": "Joana, toca Amália Rodrigues.",
+   "seconds": 2.2111875,
+   "ms": 285.5580169999994
+  },
+  {
+   "file": "038-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa.",
+   "heard": "Joana pausa",
+   "seconds": 1.3404375,
+   "ms": 185.31000899999708
+  },
+  {
+   "file": "039-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa a música.",
+   "heard": "Joana, pausa a música.",
+   "seconds": 1.6735625,
+   "ms": 223.7433060000003
+  },
+  {
+   "file": "040-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, faz pausa.",
+   "heard": "Joana faz pausa.",
+   "seconds": 1.572625,
+   "ms": 203.99072499999966
+  },
+  {
+   "file": "041-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua.",
+   "heard": "Joana continua.",
+   "seconds": 1.468125,
+   "ms": 201.0389690000011
+  },
+  {
+   "file": "042-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua a música.",
+   "heard": "Joana, continua a música.",
+   "seconds": 2.0254375,
+   "ms": 267.87296699999933
+  },
+  {
+   "file": "043-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, retoma.",
+   "heard": "Joana, retoma.",
+   "seconds": 1.5378125,
+   "ms": 198.16161799999827
+  },
+  {
+   "file": "044-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, salta esta música.",
+   "heard": "Joana, salta esta música.",
+   "seconds": 1.8646875,
+   "ms": 232.57194100000197
+  },
+  {
+   "file": "045-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima.",
+   "heard": "Joana próxima.",
+   "seconds": 1.4100625,
+   "ms": 192.5810930000007
+  },
+  {
+   "file": "046-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima música.",
+   "heard": "Joana, próxima música.",
+   "seconds": 1.729375,
+   "ms": 231.292089999999
+  },
+  {
+   "file": "047-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, passa à frente.",
+   "heard": "Joana, passa a frente.",
+   "seconds": 1.839625,
+   "ms": 227.460667000003
+  },
+  {
+   "file": "048-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para a música.",
+   "heard": "Joana, para a música.",
+   "seconds": 1.6540625,
+   "ms": 224.60301400000026
+  },
+  {
+   "file": "049-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para de tocar.",
+   "heard": "Joana, pare de tocar.",
+   "seconds": 1.781625,
+   "ms": 231.62563600000067
+  },
+  {
+   "file": "050-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O João já chegou a casa.",
+   "heard": "O João já chegou a casa.",
+   "seconds": 1.7778125,
+   "ms": 233.08924099999786
+  },
+  {
+   "file": "051-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Ana foi à praia ontem.",
+   "heard": "A Ana foi à praia ontem.",
+   "seconds": 2.0138125,
+   "ms": 272.89779499999713
+  },
+  {
+   "file": "052-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O Joaquim toca guitarra.",
+   "heard": "O Joaquim toca guitarra.",
+   "seconds": 1.6886875,
+   "ms": 221.33840200000122
+  },
+  {
+   "file": "053-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Estou com dor no joelho.",
+   "heard": "Sou com torno joelho.",
+   "seconds": 1.5261875,
+   "ms": 197.59770500000013
+  },
+  {
+   "file": "054-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Susana vem jantar connosco.",
+   "heard": "A Susana vem jantar conosco.",
+   "seconds": 2.129875,
+   "ms": 265.0352500000008
+  },
+  {
+   "file": "055-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Vamos jogar outra vez?",
+   "heard": "Vamos jogar outra vez.",
+   "seconds": 1.77,
+   "ms": 238.2559939999992
+  },
+  {
+   "file": "056-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Já anda a chover outra vez.",
+   "heard": "Já anda a chover outra vez.",
+   "seconds": 1.9789375,
+   "ms": 260.51725799999986
+  },
+  {
+   "file": "057-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Giovana gosta de música.",
+   "heard": "A Giovanna gosta de música.",
+   "seconds": 2.0834375,
+   "ms": 274.45141400000284
+  },
+  {
+   "file": "058-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Foi uma longa jornada.",
+   "heard": "Foi uma longa jornada.",
+   "seconds": 1.6306875,
+   "ms": 231.160613
+  },
+  {
+   "file": "059-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Encontrei uma joaninha no jardim.",
+   "heard": "Encontrei uma joinha no jardim.",
+   "seconds": 2.0834375,
+   "ms": 273.427128000003
+  },
+  {
+   "file": "060-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Africa dos Toto.",
+   "heard": "Joana, toca a fica dos tato.",
+   "seconds": 2.1916875,
+   "ms": 270.2045910000015
+  },
+  {
+   "file": "061-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca a música Billie Jean.",
+   "heard": "Joana, toca a música beligiana.",
+   "seconds": 2.326875,
+   "ms": 287.2827749999997
+  },
+  {
+   "file": "062-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, podes tocar Bohemian Rhapsody.",
+   "heard": "Joana, pode tocar Bonina, Psode.",
+   "seconds": 2.53625,
+   "ms": 296.65441799999826
+  },
+  {
+   "file": "063-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Garota de Ipanema por favor.",
+   "heard": "Joana, toca a garota de Ipanema, por favor.",
+   "seconds": 2.911375,
+   "ms": 352.9013909999994
+  },
+  {
+   "file": "064-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, põe Wonderwall.",
+   "heard": "Joana, põe onde igual.",
+   "seconds": 1.7829375,
+   "ms": 234.1637750000009
+  },
+  {
+   "file": "065-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, mete Poker Face da Lady Gaga.",
+   "heard": "Joana, mete qualquer face da lei de Gaga.",
+   "seconds": 3.0166875,
+   "ms": 366.7775479999982
+  },
+  {
+   "file": "066-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Evidências.",
+   "heard": "Joana. Toca evidências.",
+   "seconds": 2.16325,
+   "ms": 266.9864119999984
+  },
+  {
+   "file": "067-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, toca Amália Rodrigues.",
+   "heard": "Joana, toca a malha rodeles.",
+   "seconds": 2.338375,
+   "ms": 288.7662049999999
+  },
+  {
+   "file": "068-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa.",
+   "heard": "Joana, pausa.",
+   "seconds": 1.532875,
+   "ms": 211.37275000000227
+  },
+  {
+   "file": "069-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, pausa a música.",
+   "heard": "Joana, pausa a música.",
+   "seconds": 1.7751875,
+   "ms": 234.0322959999976
+  },
+  {
+   "file": "070-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, faz pausa.",
+   "heard": "Joana faz pausa.",
+   "seconds": 1.702125,
+   "ms": 223.40939900000376
+  },
+  {
+   "file": "071-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua.",
+   "heard": "Joana continua.",
+   "seconds": 1.6480625,
+   "ms": 243.1646580000015
+  },
+  {
+   "file": "072-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, continua a música.",
+   "heard": "Joana, continua a música.",
+   "seconds": 1.971375,
+   "ms": 308.30599300000176
+  },
+  {
+   "file": "073-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, retoma.",
+   "heard": "Joana, retoma.",
+   "seconds": 1.590125,
+   "ms": 202.56440300000395
+  },
+  {
+   "file": "074-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, salta esta música.",
+   "heard": "Joana, salta essa música.",
+   "seconds": 2.147,
+   "ms": 260.43622000000323
+  },
+  {
+   "file": "075-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima.",
+   "heard": "Joana, próxima.",
+   "seconds": 1.763625,
+   "ms": 216.66194099999848
+  },
+  {
+   "file": "076-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, próxima música.",
+   "heard": "Joana, próxima música.",
+   "seconds": 1.96875,
+   "ms": 253.03308400000242
+  },
+  {
+   "file": "077-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, passa à frente.",
+   "heard": "Joana, passa à frente.",
+   "seconds": 1.84375,
+   "ms": 255.34659600000305
+  },
+  {
+   "file": "078-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para a música.",
+   "heard": "Joana, para a música.",
+   "seconds": 1.7505625,
+   "ms": 224.3113480000029
+  },
+  {
+   "file": "079-pt-command.ogg",
+   "lang": "pt",
+   "set": "command",
+   "text": "Joana, para de tocar.",
+   "heard": "Joana. Pra de tocar.",
+   "seconds": 1.71775,
+   "ms": 238.61242700000003
+  },
+  {
+   "file": "080-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O João já chegou a casa.",
+   "heard": "O João já chegou a casa.",
+   "seconds": 1.96375,
+   "ms": 248.893756999998
+  },
+  {
+   "file": "081-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Ana foi à praia ontem.",
+   "heard": "A Hanna foi à praia ontem.",
+   "seconds": 2.287875,
+   "ms": 301.8975380000047
+  },
+  {
+   "file": "082-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "O Joaquim toca guitarra.",
+   "heard": "O Joaquim toca a guitarra.",
+   "seconds": 1.9325,
+   "ms": 265.9928049999944
+  },
+  {
+   "file": "083-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Estou com dor no joelho.",
+   "heard": "Estou com dor no joelho.",
+   "seconds": 1.852375,
+   "ms": 246.1993350000048
+  },
+  {
+   "file": "084-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Susana vem jantar connosco.",
+   "heard": "A Susana vem jantar conosco.",
+   "seconds": 2.2775,
+   "ms": 285.26688999999897
+  },
+  {
+   "file": "085-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Vamos jogar outra vez?",
+   "heard": "Vamos jogar outra vez.",
+   "seconds": 1.9445,
+   "ms": 251.6866730000038
+  },
+  {
+   "file": "086-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Já anda a chover outra vez.",
+   "heard": "Já anda a chover outra vez.",
+   "seconds": 2.397,
+   "ms": 284.47189100000105
+  },
+  {
+   "file": "087-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "A Giovana gosta de música.",
+   "heard": "A Joana gosta de música.",
+   "seconds": 1.9870625,
+   "ms": 263.94442600000184
+  },
+  {
+   "file": "088-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Foi uma longa jornada.",
+   "heard": "Foi uma longa jornada.",
+   "seconds": 1.814625,
+   "ms": 260.91393999999855
+  },
+  {
+   "file": "089-pt-trap.ogg",
+   "lang": "pt",
+   "set": "trap",
+   "text": "Encontrei uma joaninha no jardim.",
+   "heard": "Encontrei uma joaninha no jardim.",
+   "seconds": 2.1604375,
+   "ms": 271.093197999995
+  },
+  {
+   "file": "090-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Africa by Toto.",
+   "heard": "Joana play Africa by Toto",
+   "seconds": 1.862875,
+   "ms": 236.87354100000084
+  },
+  {
+   "file": "091-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Billie Jean.",
+   "heard": "Joana, play Billie Gene.",
+   "seconds": 1.9093125,
+   "ms": 243.4461650000012
+  },
+  {
+   "file": "092-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, can you play Bohemian Rhapsody.",
+   "heard": "Joana, can you play Bohemian Rhapsody?",
+   "seconds": 2.338875,
+   "ms": 280.0324019999971
+  },
+  {
+   "file": "093-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please play Wonderwall.",
+   "heard": "Joana, please play Wonderwall.",
+   "seconds": 1.9905625,
+   "ms": 251.45932799999719
+  },
+  {
+   "file": "094-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Poker Face by Lady Gaga please.",
+   "heard": "Joana, play poker face by Lady Koga Please.",
+   "seconds": 3.01225,
+   "ms": 409.8843429999979
+  },
+  {
+   "file": "095-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Blinding Lights by The Weeknd.",
+   "heard": "Joana, play blinding lights by the weekend.",
+   "seconds": 2.5014375,
+   "ms": 321.1941619999998
+  },
+  {
+   "file": "096-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Smells Like Teen Spirit.",
+   "heard": "Joana play smells like teen spirit.",
+   "seconds": 2.2691875,
+   "ms": 281.9827789999981
+  },
+  {
+   "file": "097-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Garota de Ipanema.",
+   "heard": "Joana, play Gore to the Ipenema.",
+   "seconds": 2.0950625,
+   "ms": 269.83541200000036
+  },
+  {
+   "file": "098-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Clair de Lune.",
+   "heard": "Joana play Claire Delune.",
+   "seconds": 1.5261875,
+   "ms": 213.99180000000342
+  },
+  {
+   "file": "099-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause.",
+   "heard": "Joana pause.",
+   "seconds": 1.282375,
+   "ms": 165.68134299999656
+  },
+  {
+   "file": "100-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause the music.",
+   "heard": "Joana, pause the music.",
+   "seconds": 2.0138125,
+   "ms": 267.9122739999948
+  },
+  {
+   "file": "101-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause this song.",
+   "heard": "Joana pause this song.",
+   "seconds": 1.6886875,
+   "ms": 236.00532699999894
+  },
+  {
+   "file": "102-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume.",
+   "heard": "Joana resume.",
+   "seconds": 1.294,
+   "ms": 177.01673600000504
+  },
+  {
+   "file": "103-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume the music.",
+   "heard": "Joana, resume the music.",
+   "seconds": 1.85125,
+   "ms": 227.04910299999756
+  },
+  {
+   "file": "104-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please resume.",
+   "heard": "Joana, please resume.",
+   "seconds": 1.491375,
+   "ms": 218.00459599999886
+  },
+  {
+   "file": "105-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip.",
+   "heard": "Do you wanna skip?",
+   "seconds": 1.1546875,
+   "ms": 164.1854569999996
+  },
+  {
+   "file": "106-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip this song.",
+   "heard": "Joana skip the sum.",
+   "seconds": 1.653875,
+   "ms": 210.81704400000308
+  },
+  {
+   "file": "107-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop.",
+   "heard": "Jonas stop",
+   "seconds": 1.1314375,
+   "ms": 156.97488699999667
+  },
+  {
+   "file": "108-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop the music.",
+   "heard": "Joana stop the music.",
+   "seconds": 1.572625,
+   "ms": 211.8300240000026
+  },
+  {
+   "file": "109-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop playing.",
+   "heard": "Jona stop playing.",
+   "seconds": 1.5378125,
+   "ms": 205.76773699999467
+  },
+  {
+   "file": "110-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Do you wanna play another game?",
+   "heard": "Do you wanna play another game?",
+   "seconds": 1.572625,
+   "ms": 209.32312999999704
+  },
+  {
+   "file": "111-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johnny went home already.",
+   "heard": "Johnny went home already.",
+   "seconds": 1.4565,
+   "ms": 267.9348650000029
+  },
+  {
+   "file": "112-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joe and Anna are coming over.",
+   "heard": "Joe and Anna are coming over.",
+   "seconds": 1.862875,
+   "ms": 322.3732450000025
+  },
+  {
+   "file": "113-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joan is a good friend of mine.",
+   "heard": "Joan is a good friend of mine.",
+   "seconds": 1.77,
+   "ms": 221.7614489999978
+  },
+  {
+   "file": "114-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "I am going to a concert.",
+   "heard": "I am going to a concert.",
+   "seconds": 1.58425,
+   "ms": 226.33169700000144
+  },
+  {
+   "file": "115-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "You wanna go now?",
+   "heard": "You wanna go now?",
+   "seconds": 1.3288125,
+   "ms": 186.63111500000377
+  },
+  {
+   "file": "116-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Show Anna the map.",
+   "heard": "Joy handed the map.",
+   "seconds": 1.1895,
+   "ms": 178.05311000000074
+  },
+  {
+   "file": "117-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johanna is at school today.",
+   "heard": "Tohan is at school today.",
+   "seconds": 1.6655,
+   "ms": 212.1395790000024
+  },
+  {
+   "file": "118-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Join a new server.",
+   "heard": "Doing a new server.",
+   "seconds": 1.4449375,
+   "ms": 232.86926200000016
+  },
+  {
+   "file": "119-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Diana is playing too.",
+   "heard": "Diana is playing too.",
+   "seconds": 1.8048125,
+   "ms": 229.47008800000185
+  },
+  {
+   "file": "120-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Africa by Toto.",
+   "heard": "Joana, play Africa by Toto",
+   "seconds": 2.4665625,
+   "ms": 314.0545540000021
+  },
+  {
+   "file": "121-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Billie Jean.",
+   "heard": "Joana play Billie Jean.",
+   "seconds": 1.839625,
+   "ms": 233.89775599999848
+  },
+  {
+   "file": "122-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, can you play Bohemian Rhapsody.",
+   "heard": "Joana, can you play Bohemian Rhapsody?",
+   "seconds": 2.814875,
+   "ms": 356.0532650000023
+  },
+  {
+   "file": "123-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please play Wonderwall.",
+   "heard": "Joana, please play Wonder Wall.",
+   "seconds": 2.0950625,
+   "ms": 270.73008200000186
+  },
+  {
+   "file": "124-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Poker Face by Lady Gaga please.",
+   "heard": "Joana, play poker face by Lady Goda Please.",
+   "seconds": 3.209625,
+   "ms": 397.4871989999956
+  },
+  {
+   "file": "125-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Blinding Lights by The Weeknd.",
+   "heard": "Joana blinding lights by the weekend.",
+   "seconds": 2.5710625,
+   "ms": 318.96212599999853
+  },
+  {
+   "file": "126-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Smells Like Teen Spirit.",
+   "heard": "Joana Play smells like Teen Spirit.",
+   "seconds": 2.1879375,
+   "ms": 275.4262579999995
+  },
+  {
+   "file": "127-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Garota de Ipanema.",
+   "heard": "Joana, they go to the Ibnema.",
+   "seconds": 2.3505,
+   "ms": 287.12235599999985
+  },
+  {
+   "file": "128-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Clair de Lune.",
+   "heard": "Do wanna play Claire Delune.",
+   "seconds": 2.1763125,
+   "ms": 285.7178420000055
+  },
+  {
+   "file": "129-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause.",
+   "heard": "Joana pause.",
+   "seconds": 1.5029375,
+   "ms": 198.58642800000234
+  },
+  {
+   "file": "130-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause the music.",
+   "heard": "Joana, pause the music.",
+   "seconds": 2.246,
+   "ms": 276.7820920000013
+  },
+  {
+   "file": "131-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause this song.",
+   "heard": "Joana Puzz a Song",
+   "seconds": 1.77,
+   "ms": 222.66330400000152
+  },
+  {
+   "file": "132-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume.",
+   "heard": "Joana resume.",
+   "seconds": 1.4216875,
+   "ms": 178.56037300000025
+  },
+  {
+   "file": "133-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume the music.",
+   "heard": "Joana resumed the music.",
+   "seconds": 1.8976875,
+   "ms": 236.8305029999974
+  },
+  {
+   "file": "134-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please resume.",
+   "heard": "Joana, please resume.",
+   "seconds": 1.8280625,
+   "ms": 227.92495300000155
+  },
+  {
+   "file": "135-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip.",
+   "heard": "Joana Skip.",
+   "seconds": 1.3288125,
+   "ms": 180.73931699999957
+  },
+  {
+   "file": "136-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip this song.",
+   "heard": "Joana skip the song.",
+   "seconds": 1.8280625,
+   "ms": 244.0424619999976
+  },
+  {
+   "file": "137-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop.",
+   "heard": "Do you wanna stop?",
+   "seconds": 1.37525,
+   "ms": 201.07705700000224
+  },
+  {
+   "file": "138-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop the music.",
+   "heard": "Joana, stop the music.",
+   "seconds": 2.1995625,
+   "ms": 265.00677200000064
+  },
+  {
+   "file": "139-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop playing.",
+   "heard": "Joana stop playing.",
+   "seconds": 1.58425,
+   "ms": 211.2896980000005
+  },
+  {
+   "file": "140-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Do you wanna play another game?",
+   "heard": "Do you wanna play another game?",
+   "seconds": 1.8048125,
+   "ms": 230.90117800000007
+  },
+  {
+   "file": "141-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johnny went home already.",
+   "heard": "Johnny went home already.",
+   "seconds": 1.6190625,
+   "ms": 217.49902999999904
+  },
+  {
+   "file": "142-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joe and Anna are coming over.",
+   "heard": "Joe and Anna are coming over.",
+   "seconds": 2.048625,
+   "ms": 256.8732830000008
+  },
+  {
+   "file": "143-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joan is a good friend of mine.",
+   "heard": "Phone is a good friend of mine.",
+   "seconds": 1.77,
+   "ms": 225.74210999999923
+  },
+  {
+   "file": "144-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "I am going to a concert.",
+   "heard": "I'm going to concert.",
+   "seconds": 1.6886875,
+   "ms": 223.7863839999991
+  },
+  {
+   "file": "145-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "You wanna go now?",
+   "heard": "You wanna go now?",
+   "seconds": 1.4100625,
+   "ms": 190.20416299999488
+  },
+  {
+   "file": "146-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Show Anna the map.",
+   "heard": "Joana the map",
+   "seconds": 1.3984375,
+   "ms": 184.43955099999584
+  },
+  {
+   "file": "147-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johanna is at school today.",
+   "heard": "Johanna is at school today.",
+   "seconds": 1.95575,
+   "ms": 249.35386099999596
+  },
+  {
+   "file": "148-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Join a new server.",
+   "heard": "Join a new server.",
+   "seconds": 1.386875,
+   "ms": 187.8354399999953
+  },
+  {
+   "file": "149-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Diana is playing too.",
+   "heard": "There's plane too.",
+   "seconds": 1.5378125,
+   "ms": 203.08541000000696
+  },
+  {
+   "file": "150-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Africa by Toto.",
+   "heard": "Joana, play Africa by Toto",
+   "seconds": 2.22275,
+   "ms": 272.0815819999989
+  },
+  {
+   "file": "151-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Billie Jean.",
+   "heard": "Joana play Billie Jean.",
+   "seconds": 1.8280625,
+   "ms": 225.71900599999935
+  },
+  {
+   "file": "152-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, can you play Bohemian Rhapsody.",
+   "heard": "Joana, can you play Bohemian Rhapsody?",
+   "seconds": 2.7568125,
+   "ms": 404.32186499999807
+  },
+  {
+   "file": "153-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please play Wonderwall.",
+   "heard": "Joana, please play Wonderwall.",
+   "seconds": 2.16475,
+   "ms": 310.1113340000011
+  },
+  {
+   "file": "154-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Poker Face by Lady Gaga please.",
+   "heard": "Joana, play poker face by Lady Goga, please.",
+   "seconds": 2.8265,
+   "ms": 353.09160699999484
+  },
+  {
+   "file": "155-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Blinding Lights by The Weeknd.",
+   "heard": "Joana play blinding lights by the weekend.",
+   "seconds": 2.53625,
+   "ms": 323.2751199999984
+  },
+  {
+   "file": "156-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Smells Like Teen Spirit.",
+   "heard": "Joana play smells like teen spirit.",
+   "seconds": 2.338875,
+   "ms": 293.8768640000053
+  },
+  {
+   "file": "157-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Garota de Ipanema.",
+   "heard": "Joana play gura to De Ipanema.",
+   "seconds": 2.1879375,
+   "ms": 277.7600620000012
+  },
+  {
+   "file": "158-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, play Clair de Lune.",
+   "heard": "Joana play Claire Delune.",
+   "seconds": 1.7351875,
+   "ms": 228.4378360000046
+  },
+  {
+   "file": "159-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause.",
+   "heard": "Joy Pause.",
+   "seconds": 1.37525,
+   "ms": 191.53302899999835
+  },
+  {
+   "file": "160-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause the music.",
+   "heard": "Joana, pause the music.",
+   "seconds": 2.129875,
+   "ms": 282.21087799999805
+  },
+  {
+   "file": "161-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, pause this song.",
+   "heard": "Joana, pause the song.",
+   "seconds": 2.1879375,
+   "ms": 275.4395519999962
+  },
+  {
+   "file": "162-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume.",
+   "heard": "Joana resume.",
+   "seconds": 1.3171875,
+   "ms": 182.9986229999995
+  },
+  {
+   "file": "163-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, resume the music.",
+   "heard": "Joana resume the music.",
+   "seconds": 1.7351875,
+   "ms": 218.78955900000437
+  },
+  {
+   "file": "164-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, please resume.",
+   "heard": "Joana please resume.",
+   "seconds": 1.5029375,
+   "ms": 197.34564699999464
+  },
+  {
+   "file": "165-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip.",
+   "heard": "Joana Skip.",
+   "seconds": 1.201125,
+   "ms": 169.79016499999852
+  },
+  {
+   "file": "166-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, skip this song.",
+   "heard": "Joana, skip this song.",
+   "seconds": 2.048625,
+   "ms": 301.0129850000012
+  },
+  {
+   "file": "167-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop.",
+   "heard": "Joana Stop",
+   "seconds": 1.386875,
+   "ms": 194.63482800000202
+  },
+  {
+   "file": "168-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop the music.",
+   "heard": "Joana stop the music.",
+   "seconds": 1.77,
+   "ms": 232.11510600000474
+  },
+  {
+   "file": "169-en-command.ogg",
+   "lang": "en",
+   "set": "command",
+   "text": "Joana, stop playing.",
+   "heard": "Joana stop playing.",
+   "seconds": 1.561,
+   "ms": 226.55517800000234
+  },
+  {
+   "file": "170-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Do you wanna play another game?",
+   "heard": "You wanna play another game?",
+   "seconds": 1.8048125,
+   "ms": 252.7520119999972
+  },
+  {
+   "file": "171-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johnny went home already.",
+   "heard": "Johnny went home already.",
+   "seconds": 1.561,
+   "ms": 222.4280910000016
+  },
+  {
+   "file": "172-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joe and Anna are coming over.",
+   "heard": "Joe and Anna are coming over.",
+   "seconds": 1.95575,
+   "ms": 264.3508109999966
+  },
+  {
+   "file": "173-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Joan is a good friend of mine.",
+   "heard": "Joan is a good friend of mine.",
+   "seconds": 2.0138125,
+   "ms": 288.73481800000445
+  },
+  {
+   "file": "174-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "I am going to a concert.",
+   "heard": "I'm going to a concert.",
+   "seconds": 1.7235625,
+   "ms": 237.8764250000022
+  },
+  {
+   "file": "175-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "You wanna go now?",
+   "heard": "You wanna go now?",
+   "seconds": 1.201125,
+   "ms": 169.2052939999994
+  },
+  {
+   "file": "176-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Show Anna the map.",
+   "heard": "Show in at the map.",
+   "seconds": 1.4449375,
+   "ms": 200.93426199999521
+  },
+  {
+   "file": "177-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Johanna is at school today.",
+   "heard": "Johanna is at school today.",
+   "seconds": 1.8164375,
+   "ms": 232.4593840000016
+  },
+  {
+   "file": "178-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Join a new server.",
+   "heard": "Join a new server.",
+   "seconds": 1.5029375,
+   "ms": 195.51458000000275
+  },
+  {
+   "file": "179-en-trap.ogg",
+   "lang": "en",
+   "set": "trap",
+   "text": "Diana is playing too.",
+   "heard": "Diana is playing too.",
+   "seconds": 1.677125,
+   "ms": 210.1590059999944
+  },
+  {
+   "file": "180-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Logo após o início das hostilidades, a Grã-Bretanha começou um bloqueio naval à Alemanha.",
+   "heard": "Logo após o início das hostilidades, a Grã-Bretanha começou um bloqueio naval à Alemanha.",
+   "seconds": 10,
+   "ms": 1186.0646920000072
+  },
+  {
+   "file": "181-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Leões são os felinos mais sociais, vivendo em grandes grupos chamados de alcateias.",
+   "heard": "Leões são os felinos mais sociais, vivendo em grandes grupos chamados de alcatéias.",
+   "seconds": 8.2,
+   "ms": 984.9975630000117
+  },
+  {
+   "file": "182-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Além do evento de quarta-feira, Carpanedo competiu em duas corridas individuais nos Campeonatos.",
+   "heard": "Além do evento de quarta-feira, Capanedo competiu em duas corridas individuais nos campeonatos.",
+   "seconds": 10.24,
+   "ms": 1182.8671969999996
+  },
+  {
+   "file": "183-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "O Aerosmith cancelou os shows restantes da sua turnê.",
+   "heard": "O Aerosmith cancelou os shows restantes da sua turnê.",
+   "seconds": 6.16,
+   "ms": 758.7545240000036
+  },
+  {
+   "file": "184-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Só podemos imaginar o que o teclado irá se tornar quando algo mais novo surgir.",
+   "heard": "Só podemos imaginar o que o teclado irá se tornar quando algo mais novo surgir.",
+   "seconds": 7.6,
+   "ms": 855.4943050000002
+  },
+  {
+   "file": "185-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Ele não definiu um valor para os cortes, falando que eles serão feitos de acordo com a produção econômica da China.",
+   "heard": "Ele não definiu um valor para os cortes, falando que eles serão feitos de acordo com a produção econômica da China.",
+   "seconds": 9.64,
+   "ms": 1124.6000920000079
+  },
+  {
+   "file": "186-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "O escritório de gerência de emergência das Marianas do Norte disseram que não havia danos reportados no país.",
+   "heard": "O escritório de gerência de emergências das Marinas do Norte disseram que não havia danos reportados no país.",
+   "seconds": 9.64,
+   "ms": 1128.1706660000054
+  },
+  {
+   "file": "187-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A internet combina elementos de comunicação tanto interpessoais quanto de massa.",
+   "heard": "A internet combina elementos de comunicação tanto interpessoais quanto de massa.",
+   "seconds": 9.22,
+   "ms": 1086.8827170000004
+  },
+  {
+   "file": "188-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Giancarlo Fisichella perdeu o controle do carro e acabou a corrida logo após a largada.",
+   "heard": "Jean Carlos de Zigella perdeu o controle do carro e acabou a corrida logo após a largada.",
+   "seconds": 8.8,
+   "ms": 962.0396540000074
+  },
+  {
+   "file": "189-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "De acordo com a agência nuclear japonesa, foram identificados cálcio e iodo radioativos na usina.",
+   "heard": "De acordo com a agência nuclear japonesa, foram identificados cálcio e iodo radioativos na usina.",
+   "seconds": 10.18,
+   "ms": 1149.852939000004
+  },
+  {
+   "file": "190-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A doença é transmitida por porcos e depois migra para humanos através de mosquitos.",
+   "heard": "A doença é transmitida por porcos e depois migra para humanos através de mosquitos.",
+   "seconds": 9.28,
+   "ms": 1050.2214169999934
+  },
+  {
+   "file": "191-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Dois anos após o fim da guerra, os ex-aliados eram agora inimigos, e a Guerra Fria começou.",
+   "heard": "Dois anos após o fim da guerra, os ex-aliados eram agora inimigos e a guerra fria começou.",
+   "seconds": 9.04,
+   "ms": 1010.4544319999986
+  },
+  {
+   "file": "192-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A umidade das mãos reage com as camadas externas, o que causa uma sensação estranha e forma um tipo de concha.",
+   "heard": "A umidade das mã reage com as camadas externas, o causa uma sensação estranha e forma um tipo de concha.",
+   "seconds": 9.4,
+   "ms": 1146.5442149999872
+  },
+  {
+   "file": "193-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A ilha de Hong Kong dá seu nome ao território de Hong Kong e é o local que muitos turistas consideram como seu principal atrativo.",
+   "heard": "A Ilha de Hongkong dá seu nome ao território de Hongkong e é o local que muitos turistas consideram como seu principal atrativo.",
+   "seconds": 9.46,
+   "ms": 1099.48221799999
+  },
+  {
+   "file": "194-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Após o acidente, Gibson foi movido para um hospital, mas morreu pouco tempo depois.",
+   "heard": "Após o acidente, Gibson foi movido para um hospital, mas morreu pouco tempo depois.",
+   "seconds": 7.24,
+   "ms": 865.9377740000054
+  },
+  {
+   "file": "195-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Pense na rota de esqui como uma rota de caminhada.",
+   "heard": "Pense na rota de esqui como uma rode de caminhada.",
+   "seconds": 5.56,
+   "ms": 646.9634740000038
+  },
+  {
+   "file": "196-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Para o Springboks, acabou uma sequência de cinco derrotas consecutivas.",
+   "heard": "Para o Springboks, acabou uma sequência de cinco derrotas consecutivas.",
+   "seconds": 9.7,
+   "ms": 1093.0521609999996
+  },
+  {
+   "file": "197-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Desse modo, é provável que uma nota foi simplesmente adicionada como rótulo.",
+   "heard": "Desse modo, é provável que uma nota foi simplesmente adicionada como rótulo.",
+   "seconds": 7.06,
+   "ms": 817.132270999995
+  },
+  {
+   "file": "198-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Posteriormente, ele foi transferido para o Addenbrooke's Hospital em Cambridge.",
+   "heard": "Posteriormente, ele foi transferido para o Aden Brooks Hospital em Cambridge.",
+   "seconds": 7.84,
+   "ms": 874.2947840000124
+  },
+  {
+   "file": "199-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Considera-se que elementos como cálcio e potássio são metais. Claro, também há metais como prata e ouro.",
+   "heard": "Considera-se que elementos como cálcio e potássio são metais. Claro, também há metais como prata e ouro.",
+   "seconds": 9.04,
+   "ms": 1072.9438979999977
+  },
+  {
+   "file": "200-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Um curry é um prato à base de ervas e especiarias, juntas com carne ou vegetais.",
+   "heard": "Um curry é um prato à base de ervas e especiarias, junta com carne ou vegetais.",
+   "seconds": 10.24,
+   "ms": 1152.905951000008
+  },
+  {
+   "file": "201-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Não danificar o lugar manchando ou rachando as construções com pichações.",
+   "heard": "Não danificar o lugar manchando ou rachando as construções com pichações.",
+   "seconds": 7.6,
+   "ms": 851.6856750000006
+  },
+  {
+   "file": "202-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Esta é uma maneira importante de distinguir entre alguns verbos e objetos.",
+   "heard": "Esta é uma maneira importante de distinguir entre alguns verbos e objetos.",
+   "seconds": 8.26,
+   "ms": 923.9821570000058
+  },
+  {
+   "file": "203-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Os parisienses possuem a reputação de serem egocêntricos, rudes e arrogantes.",
+   "heard": "Os parisienses possuem a reputão de serem egocêntricos, rudes e arrogantes.",
+   "seconds": 7.6,
+   "ms": 900.5800940000045
+  },
+  {
+   "file": "204-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Ele também atacou qualquer coisa que entrou na água; mesmo um dinossauro gigante como o T-Rex não seria páreo para ele.",
+   "heard": "Ele também atacou qualquer coisa que entrou na água, mesmo um dinossauro gigante como o Thex não seria páreo para ele.",
+   "seconds": 9.64,
+   "ms": 1156.5219050000014
+  },
+  {
+   "file": "205-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Muitas pessoas não pensam neles como dinossauros porque têm penas e podem voar.",
+   "heard": "Muitas pessoas não pensam neles como dinossauros, porque têm penas e podem voar.",
+   "seconds": 8.2,
+   "ms": 961.1142589999945
+  },
+  {
+   "file": "206-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Ele se referiu aos rumores como sendo \"politicagem e bobagem\"",
+   "heard": "Ele se referiu aos rumores como sendo politicagem e bobagem.",
+   "seconds": 6.7,
+   "ms": 761.6913229999918
+  },
+  {
+   "file": "207-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Reportagens televisivas divulgam a fumaça esbranquiçada saindo da planta.",
+   "heard": "Reportagens televisivas divgam a fumaça esbranquiçadas saindo da planta.",
+   "seconds": 8.2,
+   "ms": 936.7401150000078
+  },
+  {
+   "file": "208-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Estas são, algumas vezes, praias familiares lotadas com uma grande variedade de lojas ao redor da costa. Nadar é bem seguro.",
+   "heard": "Então são algumas vezes praias familiares lotadas com uma grande variedade de lojas ao redor da costa, andar é bem seguro.",
+   "seconds": 10.18,
+   "ms": 1128.1966470000043
+  },
+  {
+   "file": "209-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Mas ainda há muitas semelhanças entre os pássaros e os dinossauros.",
+   "heard": "Mas ainda, há muitas semelhanças entre os pássaros e os dinossauros.",
+   "seconds": 7.3,
+   "ms": 824.2518929999933
+  },
+  {
+   "file": "210-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Para ter as melhores vistas de Hong Kong, saia da ilha e vá até a orla de Kowloon, do lado oposto.",
+   "heard": "Para ter as melhores vistas de Hongkong, saia da ilha e vá até a orla de Coulum do lado oposto.",
+   "seconds": 8.92,
+   "ms": 1017.2303409999877
+  },
+  {
+   "file": "211-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Quanto mais baixo o número de Rossby, menos ativa é a estrela no que se refere às inversões magnéticas.",
+   "heard": "Quanto mais baixo o número de Hospi, menos ativa é a estrela no que se refere às inversões magnéticas.",
+   "seconds": 10,
+   "ms": 1167.0629500000068
+  },
+  {
+   "file": "212-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A camada é mais fina debaixo dos mares e mais espessa abaixo das montanhas.",
+   "heard": "A camada é a mais fina debaixo dos mares, mais espisa abaixo das montanhas.",
+   "seconds": 9.58,
+   "ms": 1090.4772599999997
+  },
+  {
+   "file": "213-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Isso é chamado de PH químico. Você pode fazer um marcador utilizando suco de repolho roxo.",
+   "heard": "Isso é chamado de pH químico. Você pode fazer um marcador utilizando o suco de repolho roxo.",
+   "seconds": 8.62,
+   "ms": 1110.8501419999957
+  },
+  {
+   "file": "214-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Repousando no topo de uma das montanhas ao norte de Meca, a caverna está completamente isolada do resto do mundo.",
+   "heard": "Repousando no topo de uma das montanhas ao norte de Meca, a caverna está completamente isolada do resto do mundo.",
+   "seconds": 9.64,
+   "ms": 1095.0528760000016
+  },
+  {
+   "file": "215-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "O suco de repolho muda de cor dependendo de quão ácido ou básico (alcalino) o produto químico é.",
+   "heard": "O suco de repolho muda de cor dependendo de quão ácido ou básico, alcalino, o produto químico é.",
+   "seconds": 8.32,
+   "ms": 953.9856670000008
+  },
+  {
+   "file": "216-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Seis reféns, incluindo crianças e idosos, foram libertados mais cedo, bem como os fotógrafos filipinos.",
+   "heard": "Seis reféns, incluindo crianças e idosos, foram libertados mais cedo, bem como os fotógrafos filipinos.",
+   "seconds": 9.58,
+   "ms": 1102.832820999989
+  },
+  {
+   "file": "217-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Nos arquipélagos e lagos, você não precisa necessariamente de um iate.",
+   "heard": "Nos arquipélagos e lagos, você não precisa necessariamente de um iate.",
+   "seconds": 6.88,
+   "ms": 766.2463900000002
+  },
+  {
+   "file": "218-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "A capital de Moldávia é Chisinau. A língua do país é o romeno, mas o russo é bastante usado.",
+   "heard": "A capital de Moldávia é Chisinau. A língua do país é o romeno, mas o russo é bastante usado.",
+   "seconds": 10.36,
+   "ms": 1152.4708930000052
+  },
+  {
+   "file": "219-pt-speech.ogg",
+   "lang": "pt",
+   "set": "speech",
+   "text": "Essa é uma ótima oportunidade de ver a aurora boreal, pois o céu fica escuro mais ou menos na hora certa.",
+   "heard": "Essa é uma ótima oportunidade de ver a Aurora Boreal, pois o céu fica escuro mais ou menos na hora certa.",
+   "seconds": 10.12,
+   "ms": 1120.0468620000029
+  },
+  {
+   "file": "220-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Twentieth century research has shown that there are two pools of genetic variation: hidden and expressed.",
+   "heard": "Twentieth century research has shown that there are two pools of genetic variation hidden and expressed.",
+   "seconds": 7.36,
+   "ms": 844.2763790000026
+  },
+  {
+   "file": "221-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Police superintendent Chandra Shekhar Solanki said the accused appeared in court with covered faces.",
+   "heard": "Police Superintendent Chandra Shikar Swanki said the accused appeared in court with covered faces.",
+   "seconds": 7.6,
+   "ms": 847.0104950000095
+  },
+  {
+   "file": "222-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The term bug is used by entomologists in a formal sense for this group of insects.",
+   "heard": "The term bug is used by entomologists in a formal sense for this group of insects.",
+   "seconds": 6.88,
+   "ms": 790.1070829999953
+  },
+  {
+   "file": "223-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Bishkek was described as sinking into a state of \"anarchy\" by one observer, as gangs of people roamed the streets and plundered stores of consumer goods.",
+   "heard": "Bishkek was described as sinking into a state of anarchy by one observer as gangs of people roamed the streets and plundered stores of consumer goods.",
+   "seconds": 10,
+   "ms": 1236.2856449999963
+  },
+  {
+   "file": "224-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The governor's office said nineteen of the injured were police officers.",
+   "heard": "The governor's office and nineteen of the injured were police officers.",
+   "seconds": 4.96,
+   "ms": 622.3275720000092
+  },
+  {
+   "file": "225-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "In some areas boiling water for a minute is enough, in others several minutes are needed.",
+   "heard": "In some areas, boiling water for a minute is enough and others several minutes are needed.",
+   "seconds": 6.04,
+   "ms": 694.3162480000028
+  },
+  {
+   "file": "226-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+   "heard": "All nouns alongside the word say for you always begin with a capital letter even in the middle of a sentence.",
+   "seconds": 9.16,
+   "ms": 1102.8100229999982
+  },
+  {
+   "file": "227-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The cabbage juice changes color depending on how acidic or basic (alkaline) the chemical is.",
+   "heard": "The cabbage juice changes color depending on how acidic, basic, alkaline the chemical is.",
+   "seconds": 6.16,
+   "ms": 706.0081160000118
+  },
+  {
+   "file": "228-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "First, most riders wear riding boots with a heel and a smooth, quite narrow, sole.",
+   "heard": "First, most riders wearing riding boots with a heel and a smooth, quite narrow sole.",
+   "seconds": 8.26,
+   "ms": 926.1740470000077
+  },
+  {
+   "file": "229-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Prides are made up of one to three related adult males, along with as many as thirty females and cubs.",
+   "heard": "Highs are made up of one to three related adult males, along with as many as 30 females and Cubs.",
+   "seconds": 7.18,
+   "ms": 840.4028539999999
+  },
+  {
+   "file": "230-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "In the north the region is bounded by the Sahel, and in the south and west by the Atlantic Ocean.",
+   "heard": "In the north, the region is bounded by the Sahel, and in the south and west by the Atlantic Ocean.",
+   "seconds": 9.98,
+   "ms": 1119.1255029999884
+  },
+  {
+   "file": "231-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Swirl the two dry powders together and then, with clean wet hands, squeeze them into a ball.",
+   "heard": "Swirl the two dry powers together and then with queen wet hands squeeze them into a ball.",
+   "seconds": 8.76,
+   "ms": 1012.9382309999928
+  },
+  {
+   "file": "232-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "When all available resources are effectively used across the functional departments of an organization, creativity and ingenuity can transpire.",
+   "heard": "When all available resources are effectively used across the functional departments of an organization, creativity and ingenuity can transpire.",
+   "seconds": 9.58,
+   "ms": 1085.1994549999945
+  },
+  {
+   "file": "233-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The moisture on your hands will react with the outer layers, which will feel funny and form a sort of shell.",
+   "heard": "The moisture on your hands will react with the outer layers, which will feel funny, and form a sort of shell.",
+   "seconds": 8.44,
+   "ms": 984.9539289999957
+  },
+  {
+   "file": "234-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "During this period of European history, the Catholic Church, which had become rich and powerful, came under scrutiny.",
+   "heard": "During this period of European history the Catholic Church, which had become rich and powerful, came under scrutiny.",
+   "seconds": 10.14,
+   "ms": 1208.2146599999978
+  },
+  {
+   "file": "235-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "In particular, it is claimed that one can detect whether a person is lying by interpreting micro-expressions correctly.",
+   "heard": "In particular, it is claim that one can detect whether a person is lying by interpreting microexpressions correctly.",
+   "seconds": 6.52,
+   "ms": 790.4281950000004
+  },
+  {
+   "file": "236-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Everyone participates in society and uses transportation systems. Almost everyone complains about transportation systems.",
+   "heard": "Everyone participates in society and uses transportation systems. Almost everyone complains about transportation systems.",
+   "seconds": 7.66,
+   "ms": 910.7726570000086
+  },
+  {
+   "file": "237-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "It is thinner under the maria and thicker under the highlands.",
+   "heard": "It is thinner under the Maria and thicker under the Highlands.",
+   "seconds": 7.6,
+   "ms": 1021.3494119999959
+  },
+  {
+   "file": "238-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The Internet combines elements of both mass and interpersonal communication.",
+   "heard": "The Internet combines elements of both mass and interpersonal communication.",
+   "seconds": 6.12,
+   "ms": 793.7327270000096
+  },
+  {
+   "file": "239-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "He was subsequently relocated to Addenbrooke's Hospital in Cambridge.",
+   "heard": "He was subsequently relocated to Atdenbrooks Hospital in Cambridge.",
+   "seconds": 7.24,
+   "ms": 838.2275569999911
+  },
+  {
+   "file": "240-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub.",
+   "heard": "As a result, two fish species have become extinct, and two others have become endangered, including the humpback chub.",
+   "seconds": 7.96,
+   "ms": 921.4415860000008
+  },
+  {
+   "file": "241-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The Great Pyramid at Giza is the only one of the seven wonders that is still standing today.",
+   "heard": "The Great Pyramid at Giza is one of the seven wonders that is still standing today.",
+   "seconds": 6.46,
+   "ms": 739.8301779999892
+  },
+  {
+   "file": "242-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Plants make oxygen which humans breathe, and they take in carbon-dioxide which humans exhale (that is, breathe out).",
+   "heard": "Plants make oxygen which humans breathe and they take in carbon dioxide which humans exhal. That is, breathe out.",
+   "seconds": 7.42,
+   "ms": 851.8129889999982
+  },
+  {
+   "file": "243-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Feral children may have experienced severe child abuse or trauma before being abandoned or running away.",
+   "heard": "Feral children may have experienced severe child abuse or trauma before being abandoned or running away.",
+   "seconds": 6.94,
+   "ms": 807.1600809999945
+  },
+  {
+   "file": "244-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "He has been unable to take the drugs needed to overcome his pain as they are banned from the Games.",
+   "heard": "He has been unable to take the drugs needed to overcome his pain as they are banned from the games.",
+   "seconds": 6.76,
+   "ms": 780.8343030000106
+  },
+  {
+   "file": "245-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "These theories look at what it is about certain people that make them want the things that they do and what things in their environment will make them do or not do certain things.",
+   "heard": "These theories look at what it is about certain people that make them want the things that they do and what things in their environment will make them do or not do certain things.",
+   "seconds": 10.24,
+   "ms": 1232.538969000001
+  },
+  {
+   "file": "246-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Children are placed in Foster Care for a wide variety of reasons that range from neglect, to abuse, and even to extortion.",
+   "heard": "Children are placed in foster care for a wide variety of reasons that range from neglect to abuse and even to extortion.",
+   "seconds": 8.38,
+   "ms": 952.6687589999929
+  },
+  {
+   "file": "247-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "It also attacked anything that entered the water; even a giant dinosaur such as T. rex would be no match for it.",
+   "heard": "It also attacked anything that entered the water. Even a giant dinosaur such as T-rex would be no match for it.",
+   "seconds": 9.52,
+   "ms": 1079.383778000003
+  },
+  {
+   "file": "248-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Hydrogen ions are protons that had their electrons stripped off them (since Hydrogen atoms consist of one proton and one electron).",
+   "heard": "Hydrogen ions are protons that have their electrons stripped off them, since hydrogen atoms consist of one proton and one electron.",
+   "seconds": 8.08,
+   "ms": 913.8347630000062
+  },
+  {
+   "file": "249-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Alloys are basically a mixture of two or more metals. Don't forget that there are many elements on the periodic table.",
+   "heard": "Alloys are basically a mixture of two or more metals. Don't forget there are many elements on the PRI table.",
+   "seconds": 8.78,
+   "ms": 1092.2172429999919
+  },
+  {
+   "file": "250-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Blogging is a tool that inspires collaboration, and encourages students to extend learning well beyond the traditional school day.",
+   "heard": "Blogging is a tool that inspires collaboration and encourages students to extend learning well beyond the traditional school day.",
+   "seconds": 10,
+   "ms": 1119.0843199999945
+  },
+  {
+   "file": "251-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "You may also wish to consult the advice of governments other than your own, but their advice is designed for their citizens.",
+   "heard": "You may also wish to consult the advice of governments other than your own, but their advice is designed for their citizens.",
+   "seconds": 8.74,
+   "ms": 1062.0910340000119
+  },
+  {
+   "file": "252-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Beyond Wednesday's event, Carpanedo competed in two individual races at the Championships.",
+   "heard": "Beyond Wednesday's event, Carpaneto competed in two individual races at the championships.",
+   "seconds": 6.1,
+   "ms": 707.2852330000023
+  },
+  {
+   "file": "253-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Nothing can be seen other than the clear, beautiful sky above and the many surrounding mountains. Very little of this world can be seen or heard from inside the cave.",
+   "heard": "Nothing can be seen other than the clear, beautiful sky above, and the many surrounding mountains. Very little of this world can be seen or heard from inside the cave.",
+   "seconds": 9.88,
+   "ms": 1169.2648270000063
+  },
+  {
+   "file": "254-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Do not deface the site by marking or scratching graffiti into structures.",
+   "heard": "Do not deface the site by marking or scratching graffiti into structures.",
+   "seconds": 4.9,
+   "ms": 554.8063710000133
+  },
+  {
+   "file": "255-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "One bomb exploded outside the governor general's office.",
+   "heard": "One bomb exploded outside the Governor General's office.",
+   "seconds": 7.04,
+   "ms": 890.7626330000057
+  },
+  {
+   "file": "256-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Using ships to transport goods is by far the most efficient way to move large amounts of people and goods across oceans.",
+   "heard": "Using ships to transport goods is by far the most efficient way to move large amounts of people and goods across oceans.",
+   "seconds": 8.02,
+   "ms": 968.678069000016
+  },
+  {
+   "file": "257-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "Blogs can also help improve student writing. While students often begin their blog experience with sloppy grammar and spelling, the presence of an audience generally changes that.",
+   "heard": "Blogs can also help improve student writing, while students often begin their blog experience with sloppy grammar and spelling, the presence of an audience changes that.",
+   "seconds": 9.16,
+   "ms": 1108.6031800000055
+  },
+  {
+   "file": "258-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "The pyramid sound and light show is one of the most interesting things in the area for kids.",
+   "heard": "The pyramid sound and light show is one of the most interesting things in the area for kids.",
+   "seconds": 8.74,
+   "ms": 1033.8460459999915
+  },
+  {
+   "file": "259-en-speech.ogg",
+   "lang": "en",
+   "set": "speech",
+   "text": "MS is a disease that affects the central nervous system, which is made up of the brain, the spinal cord and the optic nerve.",
+   "heard": "MS is a disease that affects the central nervous system, which is made up of the brain, the spinal cord, and the optic nerve.",
+   "seconds": 7.6,
+   "ms": 862.1071940000111
+  }
+ ]
+}

@@ -3,7 +3,7 @@ node_modules/
 music/*
 !music/.gitkeep
 cache/
-models/
+/models/
 __pycache__/
 .claude/.session-edits/
 .claude/settings.local.json

@@ -28,7 +28,7 @@ export class Listener {
   constructor(
     receiver: VoiceReceiver,
     isPerson: (userId: string) => boolean,
-    transcribe = loadTranscriber(),
+    transcribe: Transcribe = async (samples) => (await loadTranscriber())(samples),
   ) {
     this.#receiver = receiver;
     this.#transcribe = transcribe;

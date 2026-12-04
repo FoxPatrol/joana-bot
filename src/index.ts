@@ -38,5 +38,5 @@ client.on(Events.InteractionCreate, async (interaction) => {
 });
 
 // Loading the speech model takes a while and blocks, so it must not happen while music plays.
-loadTranscriber();
+await loadTranscriber();
 await client.login(DISCORD_TOKEN);

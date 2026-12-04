@@ -11,13 +11,15 @@
     "dev": "docker compose up --build --watch",
     "stop": "docker compose down",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/*.test.ts"
+    "test": "tsx --test src/*.test.ts bench/*.test.ts",
+    "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts"
   },
   "dependencies": {
     "@discordjs/opus": "^0.11.0",
     "@discordjs/voice": "^0.19.2",
     "discord.js": "^14.28.1",
     "sherpa-onnx-node": "^2.0.3",
+    "transcribe-cpp": "^0.5.2",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
