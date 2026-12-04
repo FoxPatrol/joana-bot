@@ -68,7 +68,7 @@ function newListener(
   t.after(() => connection.emit(VoiceConnectionStatus.Destroyed));
   const wakes: string[] = [];
   const listener = listenerFor(connection as never, isPerson, transcribe);
-  listener.onWake = (userId) => wakes.push(userId);
+  listener.onWake = (text) => wakes.push(text);
   return { connection, listener, wakes };
 }
 
@@ -104,8 +104,8 @@ function endUtterance(stream: AudioReceiveStream) {
 
 // Each case ends the utterance, so the whole utterance is transcribed once more as the final text.
 const WAKE_CASES = [
-  { name: 'a final text with the wake word calls onWake once', text: WAKE_TEXT, wakes: [USER_ID] },
-  { name: 'a final text with the wake word in capitals calls onWake once', text: SHOUTED_WAKE_TEXT, wakes: [USER_ID] },
+  { name: 'a final text with the wake word calls onWake once', text: WAKE_TEXT, wakes: [WAKE_TEXT] },
+  { name: 'a final text with the wake word in capitals calls onWake once', text: SHOUTED_WAKE_TEXT, wakes: [SHOUTED_WAKE_TEXT] },
   { name: 'a final text without the wake word never calls onWake', text: OTHER_TEXT, wakes: [] },
   { name: 'an empty final text never calls onWake', text: SILENT_TEXT, wakes: [] },
 ];
@@ -125,18 +125,18 @@ for (const { name, text, wakes: expected } of WAKE_CASES) {
   });
 }
 
-test('onWake gets the person id and the final text', async (t) => {
+test('onWake gets the final text', async (t) => {
   const receiver = newReceiver(t);
   const { listener } = newListener(t, receiver, { transcribe: async () => WAKE_TEXT });
-  const calls: { userId: string; text: string }[] = [];
-  listener.onWake = (userId, text) => calls.push({ userId, text });
+  const calls: string[] = [];
+  listener.onWake = (text) => calls.push(text);
   const stream = startSpeaking(receiver, USER_ID);
   const heard = once(stream, 'data');
   stream.push(FRAME_PACKET);
   await heard;
   await endUtterance(stream);
   await settle();
-  assert.deepEqual(calls, [{ userId: USER_ID, text: WAKE_TEXT }]);
+  assert.deepEqual(calls, [WAKE_TEXT]);
 });
 
 test('a half-second guess with the wake word does not call onWake when the final text lacks it', async (t) => {

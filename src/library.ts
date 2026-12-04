@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CACHE_FOLDER, INDEX_FILE, INDEX_TEMP_SUFFIX, MIN_SIMILAR_WORDS, YOUTUBE_WATCH_URL } from './consts.ts';
+import { CACHE_FOLDER, INDEX_FILE, INDEX_TEMP_SUFFIX, MIN_SIMILAR_WORDS, TEXT, YOUTUBE_WATCH_URL } from './consts.ts';
 import { matches, words } from './match.ts';
 import { download, search, videoId } from './youtube.ts';
-import type { Track, Video } from './types.ts';
+import type { Track, TrackInfo, Video } from './types.ts';
 
 // shortcut: never deletes songs (about 4 MB each), remove the oldest once the disk fills up.
 
@@ -32,21 +32,29 @@ export class Library {
     this.#queries = new Map(Object.entries(index.queries));
   }
 
-  /** Spoken requests are not remembered, for privacy. */
-  async find(query: string, remember = true): Promise<Track | undefined> {
+  /** Spoken requests are not remembered, for privacy. `onDownload` runs once, right before a download is waited for. */
+  async find(query: string, remember = true, onDownload?: (track: TrackInfo) => void): Promise<Track | undefined> {
     // Without spaces, so "pokerface" and "poker face" are one request.
     const key = words(query).join('');
     let id = videoId(query) ?? this.#queries.get(key) ?? this.#similar(query);
     const searched = !id;
-    id ??= await this.#youtube.search(query);
+    const found = searched ? await this.#youtube.search(query) : undefined;
+    id ??= found?.id;
     if (!id) return;
-    const video = await this.#video(id);
+    const saved = this.#videos.get(id);
+    const link = `${YOUTUBE_WATCH_URL}${id}`;
+    const info: TrackInfo = {
+      title: found?.title ?? saved?.title ?? TEXT.unknownTitle,
+      artist: found?.artist ?? saved?.artist,
+      link,
+    };
+    const video = await this.#video(id, () => onDownload?.(info));
     if (!video) return;
     if (searched && remember) { this.#queries.set(key, id); this.#save(); }
     return {
       title: video.title,
       artist: video.artist,
-      link: `${YOUTUBE_WATCH_URL}${id}`,
+      link,
       source: join(this.#folder, video.file),
     };
   }
@@ -59,10 +67,11 @@ export class Library {
     return found.length === 1 ? found[0][0] : undefined;
   }
 
-  /** The saved video if its file still exists, otherwise a new download. */
-  async #video(id: string): Promise<Video | undefined> {
+  /** The saved video if its file still exists, otherwise a new download. `onDownload` runs before waiting for one. */
+  async #video(id: string, onDownload?: () => void): Promise<Video | undefined> {
     const saved = this.#videos.get(id);
     if (saved && existsSync(join(this.#folder, saved.file))) return saved;
+    onDownload?.();
     // Two requests for the same video at once share one download.
     const pending = this.#downloads.get(id) ?? this.#youtube.download(id, this.#folder);
     this.#downloads.set(id, pending);

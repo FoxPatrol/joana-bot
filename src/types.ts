@@ -8,6 +8,9 @@ export interface Track {
   link?: string;
 }
 
+/** What can be said about a track before it is downloaded. */
+export type TrackInfo = Omit<Track, 'source'>;
+
 export interface Video {
   title: string;
   artist: string;

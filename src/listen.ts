@@ -13,12 +13,12 @@ import { words } from './match.ts';
 import { LiveTranscript, loadTranscriber } from './transcribe.ts';
 import type { Transcribe } from './types.ts';
 
-/** People who used /listen off, in any server. Kept in memory, so a restart forgets them. */
+/** People who used !listen off, in any server. Kept in memory, so a restart forgets them. */
 const optedOut = new Set<string>();
 
 export class Listener {
   /** Runs once for each utterance whose final text has the wake word. */
-  onWake: (userId: string, text: string) => void = () => {};
+  onWake: (text: string) => void = () => {};
   /** Runs after each half second of someone's speech, with the text of the utterance so far. */
   onSpeech: (userId: string, text: string) => void = () => {};
   readonly #receiver: VoiceReceiver;
@@ -50,11 +50,11 @@ export class Listener {
   #listen(userId: string) {
     // Made before subscribing, so a failure leaves no subscription behind.
     const decoder = new opus.OpusEncoder(SPEECH_SAMPLE_RATE, SPEECH_CHANNELS);
-    // A transcription may finish after /listen off, so check again before using it.
+    // A transcription may finish after !listen off, so check again before using it.
     const transcript = new LiveTranscript(
       this.#transcribe,
       (text) => { if (!optedOut.has(userId)) this.onSpeech(userId, text); },
-      (text) => { if (!optedOut.has(userId) && words(text).includes(WAKE_WORD)) this.onWake(userId, text); },
+      (text) => { if (!optedOut.has(userId) && words(text).includes(WAKE_WORD)) this.onWake(text); },
     );
     const stream = this.#receiver.subscribe(userId, {
       end: { behavior: EndBehaviorType.AfterInactivity, duration: UTTERANCE_END_MS },

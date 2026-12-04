@@ -10,8 +10,11 @@ import {
   VoiceConnectionStatus,
   type VoiceConnection,
 } from '@discordjs/voice';
+import type { Message } from 'discord.js';
 import { handleCommand, handleSpoken } from './commands.ts';
 import {
+  JOIN_COMMAND,
+  LEAVE_COMMAND,
   LISTEN_COMMAND,
   LISTEN_OFF,
   LISTEN_ON,
@@ -23,8 +26,8 @@ import {
   STOP_COMMAND,
 } from './consts.ts';
 import { optIn } from './listen.ts';
-import { getPlayer, playerFor } from './player.ts';
-import type { Track } from './types.ts';
+import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
+import type { Track, TrackInfo } from './types.ts';
 
 const MEMBER_ID = 'member-1';
 const GUILD_ID = '1';
@@ -36,12 +39,17 @@ const PAUSE_TEXT = 'Joana, pausa a música.';
 const TRACK_SOURCE = 'africa.webm';
 const NEW_TRACK: Track = { title: 'Africa', source: TRACK_SOURCE };
 const CURRENT_TRACK: Track = { title: 'Current', source: 'current.webm' };
-const HEARD_PAUSE = 'I heard "pause" from <@member-1>.';
-const HEARD_PLAY = 'I heard "play Africa by Toto" from <@member-1>.';
-const HEARD_NAME = 'I heard my name from <@member-1>, but no command.';
+const DOWNLOAD_INFO: TrackInfo = { title: 'Africa' };
+const NOW_PLAYING_AFRICA = 'Now playing: **Africa**';
+const DOWNLOADING_AFRICA = 'Now playing: **Africa** - downloading music, will start in around 10s.';
 const QUEUED_AFRICA = 'Added **Africa** to the queue.';
 const NOT_FOUND_AFRICA = "I couldn't find \"Africa by Toto\", or it is live or longer than an hour.";
 const PAUSED = 'Paused.';
+const UNJOINABLE_CHANNEL_NAME = 'Lobby';
+const TYPED_PLAY_AFRICA = `!${PLAY_COMMAND} Africa`;
+const TYPED_LISTEN_UNKNOWN = `!${LISTEN_COMMAND} maybe`;
+const ORDINARY_TEXT = 'play Africa';
+const UNKNOWN_COMMAND_TEXT = '!dance';
 
 // Stays open after one silence frame, so the track never ends on its own.
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -82,28 +90,42 @@ async function playingPlayer(connection: VoiceConnection) {
   return player;
 }
 
-async function replyTo(commandName: string, channel: unknown = null, subcommand: string | null = null) {
-  let content = '';
+// Records every post, so a test sees all the replies a message gets.
+async function replyTo(content: string, channel: unknown = null): Promise<string[]> {
+  const posts: string[] = [];
   await handleCommand({
-    commandName,
-    guildId: '1',
-    member: { id: MEMBER_ID, voice: { channel } },
-    options: { getSubcommand: () => subcommand },
-    reply: async (message: string | { content: string }) => {
-      content = typeof message === 'string' ? message : message.content;
-    },
-  } as never);
-  return content;
+    content,
+    guildId: GUILD_ID,
+    author: { id: MEMBER_ID },
+    member: { voice: { channel } },
+    guild: { id: GUILD_ID },
+    channel: { send: async (text: string) => void posts.push(text) },
+  } as unknown as Message<true>);
+  return posts;
 }
 
-test('commands explain why they cannot run', async () => {
-  assert.equal(await replyTo('join'), 'Join a voice channel first.');
-  assert.match(await replyTo('join', { joinable: false }), /can't join/);
-  assert.equal(await replyTo('leave'), "I'm not in a voice channel.");
+test('join says to join a voice channel first', async () => {
+  assert.deepEqual(await replyTo(`!${JOIN_COMMAND}`), ['Join a voice channel first.']);
+});
+
+test('join says it cannot join an unjoinable channel', async () => {
+  const channel = { joinable: false, toString: () => UNJOINABLE_CHANNEL_NAME };
+  assert.deepEqual(await replyTo(`!${JOIN_COMMAND}`, channel), [`I can't join ${UNJOINABLE_CHANNEL_NAME}.`]);
+});
+
+test('leave says it is not in a voice channel', async () => {
+  assert.deepEqual(await replyTo(`!${LEAVE_COMMAND}`), ["I'm not in a voice channel."]);
 });
 
 test('play asks for a voice channel first', async () => {
-  assert.equal(await replyTo(PLAY_COMMAND), 'Join a voice channel first.');
+  assert.deepEqual(await replyTo(TYPED_PLAY_AFRICA), ['Join a voice channel first.']);
+});
+
+test('play without a song says how to add one', async () => {
+  assert.deepEqual(
+    await replyTo(`!${PLAY_COMMAND}`),
+    ['Add a song title, artist or YouTube link, such as `!play Africa`.'],
+  );
 });
 
 const NO_PLAYER_REPLIES = [
@@ -116,74 +138,138 @@ const NO_PLAYER_REPLIES = [
 
 for (const { command, reply } of NO_PLAYER_REPLIES) {
   test(`${command} says what is missing when there is no player`, async () => {
-    assert.equal(await replyTo(command), reply);
+    assert.deepEqual(await replyTo(`!${command}`), [reply]);
+  });
+}
+
+const LISTEN_USAGE_REPLY = 'Use `!listen on` or `!listen off`.';
+
+for (const content of [`!${LISTEN_COMMAND}`, TYPED_LISTEN_UNKNOWN]) {
+  test(`"${content}" says how to listen`, async () => {
+    assert.deepEqual(await replyTo(content), [LISTEN_USAGE_REPLY]);
   });
 }
 
 test('listen off says I stopped listening, until on or restart', async (t) => {
   t.after(() => optIn(MEMBER_ID));
-  assert.equal(
-    await replyTo(LISTEN_COMMAND, null, LISTEN_OFF),
-    "I've stopped listening to you. This lasts until you use /listen on, or until I restart.",
+  assert.deepEqual(
+    await replyTo(`!${LISTEN_COMMAND} ${LISTEN_OFF}`),
+    ["I've stopped listening to you. This lasts until you use !listen on, or until I restart."],
   );
 });
 
 // Ends opted in, because listen on opts the member back in.
 test('listen on says that speech appears in the log', async () => {
-  assert.equal(
-    await replyTo(LISTEN_COMMAND, null, LISTEN_ON),
-    "I'm listening when you speak. What you say appears in my log with your name.",
+  assert.deepEqual(
+    await replyTo(`!${LISTEN_COMMAND} ${LISTEN_ON}`),
+    ["I'm listening when you speak. What you say appears in my log with your name."],
   );
 });
 
-test('a spoken name with no command posts only that the name was heard', async (t) => {
+const IGNORED_MESSAGES = [
+  { name: 'ordinary text', content: ORDINARY_TEXT },
+  { name: 'an unknown command', content: UNKNOWN_COMMAND_TEXT },
+];
+
+for (const { name, content } of IGNORED_MESSAGES) {
+  test(`${name} posts nothing`, async () => {
+    assert.deepEqual(await replyTo(content), []);
+  });
+}
+
+test('a spoken name with no command posts nothing', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
   const { posts, post } = recorder();
-  await handleSpoken(connection, MEMBER_ID, NO_COMMAND, post);
-  assert.deepEqual(posts, [HEARD_NAME]);
+  await handleSpoken(connection, NO_COMMAND, post);
+  assert.deepEqual(posts, []);
 });
 
-test('a spoken pause pauses the playing track and posts what it heard', async (t) => {
+test('a spoken pause pauses the playing track and posts only that it paused', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
   const player = await playingPlayer(connection);
   const { posts, post } = recorder();
-  await handleSpoken(connection, MEMBER_ID, PAUSE_TEXT, post);
+  await handleSpoken(connection, PAUSE_TEXT, post);
   assert.equal(player.audio.state.status, AudioPlayerStatus.Paused);
-  assert.deepEqual(posts, [HEARD_PAUSE, PAUSED]);
+  assert.deepEqual(posts, [PAUSED]);
 });
 
-test('a play command posts what it heard and the queued track, and queues it', async (t) => {
-  quiet(t);
-  const connection = await connectionFor(t);
-  const player = playerFor(connection);
-  // A current track keeps the new one queued, so no audio file is loaded.
-  player.current = CURRENT_TRACK;
-  const { posts, post } = recorder();
-  const find = t.mock.fn(async (_query: string, _remember?: boolean) => NEW_TRACK);
-  await handleSpoken(connection, MEMBER_ID, PLAY_TEXT, post, find);
-  assert.deepEqual(find.mock.calls[0].arguments, [PLAY_QUERY, false]);
-  assert.deepEqual(posts, [HEARD_PLAY, QUEUED_AFRICA]);
-  assert.deepEqual(player.queue, [NEW_TRACK]);
-});
+const PLAY_CASES: {
+  name: string;
+  current?: Track;
+  download: boolean;
+  during?: (player: GuildPlayer) => void;
+  posts: string[];
+  queue: Track[];
+}[] = [
+  { name: 'a saved song plays at once when nothing plays', download: false, posts: [NOW_PLAYING_AFRICA], queue: [] },
+  { name: 'a download says it will start soon when nothing plays', download: true, posts: [DOWNLOADING_AFRICA], queue: [] },
+  { name: 'a saved song is queued when something plays', current: CURRENT_TRACK, download: false, posts: [QUEUED_AFRICA], queue: [NEW_TRACK] },
+  { name: 'a download is queued when something plays', current: CURRENT_TRACK, download: true, posts: [QUEUED_AFRICA], queue: [NEW_TRACK] },
+  {
+    name: 'a download says it will start soon, then is queued when another track starts during it',
+    download: true,
+    during: (player) => {
+      player.current = CURRENT_TRACK;
+    },
+    posts: [DOWNLOADING_AFRICA, QUEUED_AFRICA],
+    queue: [NEW_TRACK],
+  },
+  {
+    name: 'a download is queued, then plays when the current track ends during it',
+    current: CURRENT_TRACK,
+    download: true,
+    during: (player) => {
+      player.current = undefined;
+    },
+    posts: [QUEUED_AFRICA, NOW_PLAYING_AFRICA],
+    queue: [],
+  },
+];
+
+for (const { name, current, download, during, posts: expected, queue } of PLAY_CASES) {
+  test(`play: ${name}`, async (t) => {
+    quiet(t);
+    const connection = await connectionFor(t);
+    const player = playerFor(connection);
+    player.current = current;
+    // Like add, but without loading audio, so no ffmpeg runs.
+    t.mock.method(player, 'add', (track: Track) => {
+      player.queue.push(track);
+      if (!player.current) player.current = player.queue.shift();
+    });
+    const find = t.mock.fn(async (_query: string, _remember?: boolean, onDownload?: (info: TrackInfo) => void) => {
+      if (download) onDownload?.(DOWNLOAD_INFO);
+      during?.(player);
+      return NEW_TRACK;
+    });
+    const { posts, post } = recorder();
+    await handleSpoken(connection, PLAY_TEXT, post, find);
+    const [query, remember] = find.mock.calls[0].arguments;
+    assert.equal(query, PLAY_QUERY);
+    assert.equal(remember, false);
+    assert.deepEqual(posts, expected);
+    assert.deepEqual(player.queue, queue);
+  });
+}
 
 test('a play command that finds nothing posts that it could not find the track', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
   const { posts, post } = recorder();
-  await handleSpoken(connection, MEMBER_ID, PLAY_TEXT, post, async () => undefined);
-  assert.deepEqual(posts, [HEARD_PLAY, NOT_FOUND_AFRICA]);
+  await handleSpoken(connection, PLAY_TEXT, post, async () => undefined);
+  assert.deepEqual(posts, [NOT_FOUND_AFRICA]);
 });
 
-test('a connection destroyed during the search creates no player and posts nothing more', async (t) => {
+test('a connection destroyed during the search creates no player and posts nothing', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
   const { posts, post } = recorder();
-  await handleSpoken(connection, MEMBER_ID, PLAY_TEXT, post, async () => {
+  await handleSpoken(connection, PLAY_TEXT, post, async () => {
     connection.destroy();
     return NEW_TRACK;
   });
   assert.equal(getPlayer(GUILD_ID), undefined);
-  assert.deepEqual(posts, [HEARD_PLAY]);
+  assert.deepEqual(posts, []);
 });

@@ -30,13 +30,16 @@ export function videoId(text: string): string | undefined {
 }
 
 /** Finds the best video for a request, without downloading it. */
-export async function search(query: string): Promise<string | undefined> {
+export async function search(query: string): Promise<{ id: string; title: string; artist: string } | undefined> {
   const { stdout } = await run(YTDLP_COMMAND, [
     '--flat-playlist',
-    '--print', 'id',
+    '--print', '%(.{id,title,channel})j',
     `ytsearch1:${query}`,
   ], { timeout: SEARCH_TIMEOUT_MS });
-  return stdout.trim() || undefined;
+  const line = stdout.trim();
+  if (!line) return;
+  const { id, title, channel } = JSON.parse(line) as { id: string; title: string; channel?: string | null };
+  return { id, title, artist: channel ?? '' };
 }
 
 /** Saves a video's audio in `folder`. Returns undefined if the video is live or too long. */

@@ -3,9 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { INDEX_FILE } from './consts.ts';
+import { INDEX_FILE, YOUTUBE_WATCH_URL } from './consts.ts';
 import { words } from './match.ts';
 import { Library } from './library.ts';
+import type { TrackInfo } from './types.ts';
 
 const POKER_FACE_QUERY = 'Poker Face';
 // Not POKER_FACE_QUERY: a saved title would match that by its words, so YouTube is not asked again.
@@ -29,17 +30,21 @@ const LINK_ARTIST = 'Linked Artist';
 const LINK_QUERY = `https://youtu.be/${LINK_ID}`;
 const LONG_QUERY = 'Ten Hour Mix';
 const LONG_ID = 'LongVideo01';
+const LONG_TITLE = 'Ten Hour Mix Upload';
+const LONG_ARTIST = 'Long Uploader';
+const PASTED_LINK_TITLE = 'YouTube video';
 const UNKNOWN_QUERY = 'nothing here';
 const CONSTRUCTOR_QUERY = 'constructor';
 const AUDIO = 'fake audio';
 const TEMP_PREFIX = 'library-test-';
 
-// What YouTube "has". Ids missing here act as videos too long to download.
+// What YouTube "has". Ids missing here act as videos too long to download, but search still knows their title.
 const VIDEOS = new Map([
   [POKER_FACE_ID, { title: POKER_FACE_TITLE, artist: ARTIST }],
   [BAD_ROMANCE_ID, { title: BAD_ROMANCE_TITLE, artist: ARTIST }],
   [LINK_ID, { title: LINK_TITLE, artist: LINK_ARTIST }],
 ]);
+const LONG_VIDEO = { title: LONG_TITLE, artist: LONG_ARTIST };
 
 const audioFile = (id: string) => `${id}.webm`;
 const sourceOf = (folder: string, id: string) => join(folder, audioFile(id));
@@ -52,7 +57,9 @@ function fakeYoutube(results: Record<string, string>, gate: Promise<void> = Prom
   const youtube = {
     search: async (query: string) => {
       searches.push(query);
-      return lookup.get(query);
+      const id = lookup.get(query);
+      if (!id) return undefined;
+      return { id, ...(VIDEOS.get(id) ?? LONG_VIDEO) };
     },
     download: async (id: string, folder: string) => {
       downloads.push(id);
@@ -200,4 +207,37 @@ test('a video too long to download gives undefined and is not remembered', () =>
 test('a request named like an object property gives undefined when nothing is found', () => withFolder(async (folder) => {
   const fake = fakeYoutube({});
   assert.equal(await new Library(folder, fake.youtube).find(CONSTRUCTOR_QUERY), undefined);
+}));
+
+test('a new song from search tells onDownload its title, artist and link, once', () => withFolder(async (folder) => {
+  const fake = fakeYoutube({ [POKER_FACE_QUERY]: POKER_FACE_ID });
+  const announced: TrackInfo[] = [];
+  await new Library(folder, fake.youtube).find(POKER_FACE_QUERY, true, (info) => {
+    announced.push(info);
+  });
+  assert.deepEqual(announced, [
+    { title: POKER_FACE_TITLE, artist: ARTIST, link: `${YOUTUBE_WATCH_URL}${POKER_FACE_ID}` },
+  ]);
+}));
+
+test('a saved song does not tell onDownload anything', () => withFolder(async (folder) => {
+  const fake = fakeYoutube({ [POKER_FACE_QUERY]: POKER_FACE_ID });
+  const library = new Library(folder, fake.youtube);
+  await library.find(POKER_FACE_QUERY);
+  const announced: TrackInfo[] = [];
+  await library.find(POKER_FACE_QUERY, true, (info) => {
+    announced.push(info);
+  });
+  assert.deepEqual(announced, []);
+}));
+
+test('a pasted link tells onDownload an unknown title and no artist, once', () => withFolder(async (folder) => {
+  const fake = fakeYoutube({});
+  const announced: TrackInfo[] = [];
+  await new Library(folder, fake.youtube).find(LINK_QUERY, true, (info) => {
+    announced.push(info);
+  });
+  assert.deepEqual(announced, [
+    { title: PASTED_LINK_TITLE, artist: undefined, link: `${YOUTUBE_WATCH_URL}${LINK_ID}` },
+  ]);
 }));

@@ -14,9 +14,7 @@ const FIRST: Track = { title: 'First', source: GOOD_SOURCE };
 const SECOND: Track = { title: 'Second', source: GOOD_SOURCE };
 const BROKEN: Track = { title: 'broken title', source: BROKEN_SOURCE };
 
-const NOW_PLAYING_FIRST = 'Now playing: **First**';
 const NOW_PLAYING_SECOND = 'Now playing: **Second**';
-const NOW_PLAYING_BROKEN = 'Now playing: **broken title**';
 const TRACK_FAILED_BROKEN = "I couldn't play **broken title**, so I skipped it.";
 
 // Stays open after one silence frame, so the track never ends on its own.
@@ -60,7 +58,7 @@ test('adding two tracks plays the first and queues the second', (t) => {
   player.add(SECOND);
   assert.equal(player.current, FIRST);
   assert.deepEqual(player.queue, [SECOND]);
-  assert.deepEqual(announcements, [NOW_PLAYING_FIRST]);
+  assert.deepEqual(announcements, []);
 });
 
 test('skip returns the skipped track and starts the next one', (t) => {
@@ -69,7 +67,7 @@ test('skip returns the skipped track and starts the next one', (t) => {
   player.add(SECOND);
   assert.equal(player.skip(), FIRST);
   assert.equal(player.current, SECOND);
-  assert.deepEqual(announcements, [NOW_PLAYING_FIRST, NOW_PLAYING_SECOND]);
+  assert.deepEqual(announcements, [NOW_PLAYING_SECOND]);
 });
 
 test('skip on an empty player returns undefined', (t) => {
@@ -93,7 +91,7 @@ test('a broken track is announced and the next track starts', async (t) => {
   player.add(BROKEN);
   player.add(SECOND);
   await announced(NOW_PLAYING_SECOND);
-  assert.deepEqual(announcements, [NOW_PLAYING_BROKEN, TRACK_FAILED_BROKEN, NOW_PLAYING_SECOND]);
+  assert.deepEqual(announcements, [TRACK_FAILED_BROKEN, NOW_PLAYING_SECOND]);
   assert.equal(player.current, SECOND);
 });
 
@@ -103,5 +101,5 @@ test('a track added after the queue ran dry starts at once', (t) => {
   player.skip();
   player.add(SECOND);
   assert.equal(player.current, SECOND);
-  assert.deepEqual(announcements, [NOW_PLAYING_FIRST, NOW_PLAYING_SECOND]);
+  assert.deepEqual(announcements, []);
 });

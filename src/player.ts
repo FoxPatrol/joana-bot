@@ -13,7 +13,7 @@ export class GuildPlayer {
   current?: Track;
   readonly queue: Track[] = [];
   readonly audio = createAudioPlayer({ behaviors: { maxMissedFrames: MAX_MISSED_FRAMES } });
-  /** Posts to the text channel of the latest /play or spoken play. */
+  /** Posts to the text channel of the latest !play or spoken play. */
   announce: (text: string) => void = () => {};
   readonly #load: (source: string) => AudioResource;
 
@@ -26,9 +26,14 @@ export class GuildPlayer {
       // skip() clears `current` first, so a track that ends here without any sound is broken.
       if (this.current && !old.resource.playbackDuration) this.announce(TEXT.trackFailed(this.current));
       this.#playNext();
+      if (this.current) this.announce(TEXT.nowPlaying(this.current));
     });
   }
 
+  /**
+   * Queues the track, and starts it at once if nothing plays. That case is not announced here,
+   * because the caller may post first, e.g. a download note. Tracks that start later are announced.
+   */
   add(track: Track) {
     this.queue.push(track);
     if (!this.current) this.#playNext();
@@ -52,7 +57,6 @@ export class GuildPlayer {
     this.current = this.queue.shift();
     if (!this.current) return;
     this.audio.play(this.#load(this.current.source));
-    this.announce(TEXT.nowPlaying(this.current));
   }
 }
 

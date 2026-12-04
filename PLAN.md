@@ -24,7 +24,7 @@ flowchart LR
   S -->|text| L[Container log]
   S -->|final text| W{Has Joana?}
   W -->|yes| P[Command parser]
-  C[Slash commands] --> Q[Player and queue]
+  C[Typed commands] --> Q[Player and queue]
   P --> Q
   Q -->|search| M[Music folder<br/>and saved songs]
   M -->|not found| Y[YouTube<br/>through yt-dlp]
@@ -50,7 +50,7 @@ flowchart LR
 
 5. **Play.** Each server has one in-memory queue. ffmpeg converts the track to the format Discord expects.
 
-Slash commands call the same player functions, so the bot still works when speech recognition fails.
+Typed commands, such as `!play`, call the same player functions, so the bot still works when speech recognition fails. They are ordinary messages that start with `!`, so the bot needs Discord's privileged Message Content intent. It ignores every other message, and never logs or saves them.
 
 ### Stack
 
@@ -83,16 +83,16 @@ Songs are stored as `cache/<video ID>.<extension>`, so one video is never saved 
 
 The bot hears people talking, so these rules are part of the design:
 
-- Listening is **on by default** for everyone in the bot's voice channel. This was chosen for a private bot among friends. `/listen off` opts out immediately, and `/listen on` opts back in.
+- Listening is **on by default** for everyone in the bot's voice channel. This was chosen for a private bot among friends. `!listen off` opts out immediately, and `!listen on` opts back in.
 - The bot never subscribes to the audio of people who opted out, or of other bots.
 - When a command brings the bot into a channel, it posts a notice that it listens and how to opt out. People who join later, or whose channel an admin drags the bot into, do not get one.
 - An opt-out applies in every server and lasts until the bot restarts.
 - Audio stays in memory and is dropped after processing. It is never saved or logged.
 - The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Apart from commands, transcripts go nowhere else.
-- A recognized command, such as "play Africa", is posted in the text channel with a mention of the speaker, and the song name is sent to YouTube as a search. When the bot hears its name but no command, it does not post what was said.
-- `/listen off` also keeps a person out of the log.
-- The song index saves the text of typed `/play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `/play`, without who asked.
-- The notice says that speech is turned into text on our machine and shown in the log, and that commands are posted and songs looked up on YouTube.
+- The result of a recognized command, such as "play Africa", is posted in the text channel without naming the speaker, and the song name is sent to YouTube as a search. If no song is found, the message repeats the requested name. When the bot hears its name but no command, it posts nothing.
+- `!listen off` also keeps a person out of the log.
+- The song index saves the text of typed `!play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `!play`, without who asked.
+- The notice says that speech is turned into text on our machine and shown in the log, and that what it plays is posted and songs are looked up on YouTube.
 
 Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) before inviting the bot to a server you don't run. The page blocked automated access, so its rules on voice data are not confirmed here. Local recording and privacy laws may also apply.
 
@@ -171,8 +171,8 @@ Before choosing this, build a small test to confirm that the YouTube player load
 
 ### Phase 0: foundation (code in place)
 
-- [x] Project setup, `/join` and `/leave`
-- [ ] Create the Discord application and confirm `/join` works in a real server
+- [x] Project setup, `!join` and `!leave`
+- [ ] Create the Discord application and confirm `!join` works in a real server
 - [x] Add a Dockerfile with `ffmpeg`, and a Compose setup with a development mode that restarts on edits and a deployed mode that restarts after a crash
 
 ### Phase 1: playback
@@ -181,14 +181,14 @@ Before choosing this, build a small test to confirm that the YouTube player load
 - [x] Search the `music/` folder by filename first, then YouTube
 - [x] Save each YouTube song, and find it again from loosely worded requests
 - [x] Show the channel and video link in each "now playing" message
-- [x] Add a queue for each server, with `/play`, `/pause`, `/resume`, `/skip`, `/stop` and `/queue`
+- [x] Add a queue for each server, with `!play`, `!pause`, `!resume`, `!skip`, `!stop` and `!queue`
 - [x] Skip tracks that fail, and clean up when the bot is disconnected or left alone
 
 **Done when** a YouTube song and a local file play back to back and the bot recovers from a broken file.
 
 ### Phase 2: listening
 
-- [x] Join undeafened (`selfDeaf: false`) and add `/listen on` and `/listen off`
+- [x] Join undeafened (`selfDeaf: false`) and add `!listen on` and `!listen off`
 - [x] Convert each speaker's audio to 16 kHz mono and detect the wake word
 - [x] Post a message each time the bot hears its name, so tests can be counted
 - [x] Confirm in a real call that the bot receives and decrypts voice
@@ -202,7 +202,7 @@ Before choosing this, build a small test to confirm that the YouTube player load
 - [x] Use a model good enough for commands, in English and Portuguese
 - [x] Parse commands in both languages, with tests based on what the model wrote for computer-generated voices
 - [x] Keep spoken requests out of the song index
-- [x] Post what the bot heard and did, so mistakes are visible
+- [x] Post what the bot did, without repeating what it heard or tagging anyone
 - [ ] Try the commands with real voices in a call
 - [ ] Start songs that are not saved yet faster
 
@@ -297,7 +297,7 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 | An edit in `src/` restarts the bot | [ ] | [ ] |
 | Ctrl+C and `npm stop` leave nothing running | [ ] | [ ] |
 | With the speech server made to fail at start, the bot runs on the CPU | n/a | [ ] |
-| With the speech server killed during a call, music and slash commands keep working | n/a | [ ] |
+| With the speech server killed during a call, music and typed commands keep working | n/a | [ ] |
 | Two people talking at once, while a game uses the GPU | n/a | [ ] |
 
 - [ ] Update `README.md`, `CLAUDE.md`, `docs/speech-models.md` and the decisions at the top of this file
@@ -318,7 +318,7 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 | YouTube changes break `yt-dlp`                               | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing              |
 | YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account                   |
 | The model mishears "Joana"                                   | Adjust `PARAKEET_HINT_SCORE`, or try another name                                                 |
-| Song titles are transcribed wrongly                          | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
+| Song titles are transcribed wrongly                          | Match filenames loosely, and show the song that was found. Say English titles with "play", or type `!play` |
 | Music from someone's speakers triggers the bot               | Recommend headphones, and require the wake word for every command                                 |
 
 ## Left out for now

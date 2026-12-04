@@ -38,5 +38,5 @@ test('now playing names the artist and links the track', () => {
 });
 
 test('now playing escapes markdown in the title', () => {
-  assert.equal(TEXT.nowPlaying({ title: 'a*b', source: SOURCE }), 'Now playing: **a\\*b**');
+  assert.equal(TEXT.nowPlaying({ title: 'a*b' }), 'Now playing: **a\\*b**');
 });

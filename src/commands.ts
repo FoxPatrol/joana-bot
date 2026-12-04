@@ -1,11 +1,5 @@
 import { AudioPlayerStatus, getVoiceConnection, type VoiceConnection } from '@discordjs/voice';
-import {
-  InteractionContextType,
-  MessageFlags,
-  SlashCommandBuilder,
-  type ChatInputCommandInteraction,
-  type VoiceBasedChannel,
-} from 'discord.js';
+import type { Message, VoiceBasedChannel } from 'discord.js';
 import {
   JOIN_COMMAND,
   LEAVE_COMMAND,
@@ -15,7 +9,6 @@ import {
   MAX_QUERY_LENGTH,
   PAUSE_COMMAND,
   PLAY_COMMAND,
-  QUERY_OPTION,
   QUEUE_COMMAND,
   RESUME_COMMAND,
   SKIP_COMMAND,
@@ -24,75 +17,54 @@ import {
 } from './consts.ts';
 import { listenerFor, optIn, optOut } from './listen.ts';
 import { findTrack } from './music.ts';
-import { parseCommand } from './parse.ts';
-import { getPlayer, playerFor } from './player.ts';
+import { parseCommand, parseTyped } from './parse.ts';
+import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
 import type { ControlName } from './types.ts';
 import { connect } from './voice.ts';
 
-export const commands = [
-  new SlashCommandBuilder().setName(JOIN_COMMAND).setDescription(TEXT.joinDescription),
-  new SlashCommandBuilder().setName(LEAVE_COMMAND).setDescription(TEXT.leaveDescription),
-  new SlashCommandBuilder()
-    .setName(PLAY_COMMAND)
-    .setDescription(TEXT.playDescription)
-    .addStringOption((option) =>
-      option
-        .setName(QUERY_OPTION)
-        .setDescription(TEXT.queryDescription)
-        .setRequired(true)
-        .setMaxLength(MAX_QUERY_LENGTH),
-    ),
-  new SlashCommandBuilder().setName(PAUSE_COMMAND).setDescription(TEXT.pauseDescription),
-  new SlashCommandBuilder().setName(RESUME_COMMAND).setDescription(TEXT.resumeDescription),
-  new SlashCommandBuilder().setName(SKIP_COMMAND).setDescription(TEXT.skipDescription),
-  new SlashCommandBuilder().setName(STOP_COMMAND).setDescription(TEXT.stopDescription),
-  new SlashCommandBuilder().setName(QUEUE_COMMAND).setDescription(TEXT.queueDescription),
-  new SlashCommandBuilder()
-    .setName(LISTEN_COMMAND)
-    .setDescription(TEXT.listenDescription)
-    .addSubcommand((command) => command.setName(LISTEN_ON).setDescription(TEXT.listenOnDescription))
-    .addSubcommand((command) => command.setName(LISTEN_OFF).setDescription(TEXT.listenOffDescription)),
-].map((command) => command.setContexts(InteractionContextType.Guild));
+/** Runs a typed command, such as "!play Africa". Says nothing when the message is not one. */
+export async function handleCommand(message: Message<true>) {
+  const command = parseTyped(message.content);
+  // Other bots may use "!" too, so unknown names are ignored.
+  if (!command) return;
 
-export async function handleCommand(interaction: ChatInputCommandInteraction<'cached'>) {
-  switch (interaction.commandName) {
+  switch (command.name) {
     case JOIN_COMMAND:
-      return join(interaction);
+      return join(message);
     case LEAVE_COMMAND:
-      return leave(interaction);
+      return leave(message);
     case PLAY_COMMAND:
-      return play(interaction);
+      return play(message, command.argument);
     case PAUSE_COMMAND:
     case RESUME_COMMAND:
     case SKIP_COMMAND:
     case STOP_COMMAND:
-      return interaction.reply(controls[interaction.commandName](interaction.guildId));
+      return message.channel.send(controls[command.name](message.guildId));
     case QUEUE_COMMAND:
-      return queue(interaction);
+      return queue(message);
     case LISTEN_COMMAND:
-      return listen(interaction);
+      return listen(message, command.argument);
   }
 }
 
-/** Replies and returns undefined when the member's voice channel cannot be joined. */
-async function joinableChannel(interaction: ChatInputCommandInteraction<'cached'>) {
-  const channel = interaction.member.voice.channel;
+/** Answers and returns undefined when the member's voice channel cannot be joined. */
+async function joinableChannel(message: Message<true>) {
+  const channel = message.member?.voice.channel;
   if (channel?.joinable) return channel;
 
-  const content = channel ? TEXT.cantJoin(channel) : TEXT.joinFirst;
-  await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+  await message.channel.send(channel ? TEXT.cantJoin(channel) : TEXT.joinFirst);
 }
 
 /** Joins the channel and listens there. Tells people so whenever the bot enters a channel. */
-async function connectAndListen(interaction: ChatInputCommandInteraction<'cached'>, channel: VoiceBasedChannel) {
-  const { guild } = interaction;
+async function connectAndListen(message: Message<true>, channel: VoiceBasedChannel) {
+  const { guild } = message;
   // After a restart Discord may still show the bot in the channel, so ask our own connection.
   const entering = getVoiceConnection(guild.id)?.joinConfig.channelId !== channel.id;
   const connection = await connect(channel);
-  const post = (text: string) => void interaction.channel?.send(text).catch(console.error);
+  const post = (text: string) => void message.channel.send(text).catch(console.error);
   // Other bots, such as music bots, must not trigger this one.
   const listener = listenerFor(connection, (userId) => guild.members.cache.get(userId)?.user.bot === false);
-  listener.onWake = (userId, text) => void handleSpoken(connection, userId, text, post).catch((error) => {
+  listener.onWake = (text) => void handleSpoken(connection, text, post).catch((error) => {
     console.error('Spoken command failed:', error);
     post(TEXT.somethingWrong);
   });
@@ -101,43 +73,59 @@ async function connectAndListen(interaction: ChatInputCommandInteraction<'cached
   return connection;
 }
 
-async function join(interaction: ChatInputCommandInteraction<'cached'>) {
-  const channel = await joinableChannel(interaction);
+async function join(message: Message<true>) {
+  const channel = await joinableChannel(message);
   if (!channel) return;
 
-  await interaction.deferReply();
-  await connectAndListen(interaction, channel);
-  await interaction.editReply(TEXT.joined(channel));
+  await connectAndListen(message, channel);
+  await message.channel.send(TEXT.joined(channel));
 }
 
-async function leave(interaction: ChatInputCommandInteraction<'cached'>) {
-  const connection = getVoiceConnection(interaction.guildId);
+async function leave(message: Message<true>) {
+  const connection = getVoiceConnection(message.guildId);
   connection?.destroy();
-  await interaction.reply({
-    content: connection ? TEXT.left : TEXT.notInVoice,
-    flags: MessageFlags.Ephemeral,
-  });
+  await message.channel.send(connection ? TEXT.left : TEXT.notInVoice);
 }
 
-async function play(interaction: ChatInputCommandInteraction<'cached'>) {
-  const channel = await joinableChannel(interaction);
+async function play(message: Message<true>, query: string) {
+  // Checked before the voice channel, so a missing song is reported first.
+  if (!query) return message.channel.send(TEXT.playUsage);
+  const channel = await joinableChannel(message);
   if (!channel) return;
 
-  await interaction.deferReply();
-  const query = interaction.options.getString(QUERY_OPTION, true);
-  const track = await findTrack(query);
-  if (!track) {
-    await interaction.editReply(TEXT.notFound(query));
-    return;
-  }
-
-  const player = playerFor(await connectAndListen(interaction, channel));
-  player.announce = (text) => void interaction.channel?.send(text).catch(console.error);
-  player.add(track);
-  await interaction.editReply(TEXT.queued(track));
+  const post = (text: string) => void message.channel.send(text).catch(console.error);
+  await request(
+    message.guildId,
+    query.slice(0, MAX_QUERY_LENGTH),
+    true,
+    post,
+    async () => playerFor(await connectAndListen(message, channel)),
+  );
 }
 
-/** Used by the slash commands and by spoken ones. Each returns the reply. */
+/** Finds and adds a track, and posts once whether it plays now or waits in the queue. */
+async function request(
+  guildId: string, query: string, remember: boolean, post: (text: string) => void,
+  openPlayer: () => Promise<GuildPlayer | undefined>, find = findTrack,
+) {
+  // Posted before a download, so nobody waits in silence.
+  let saidPlaying: boolean | undefined;
+  const track = await find(query, remember, (info) => {
+    saidPlaying = !getPlayer(guildId)?.current;
+    post(saidPlaying ? TEXT.downloading(info) : TEXT.queued(info));
+  });
+  if (!track) return post(TEXT.notFound(query));
+  const player = await openPlayer();
+  if (!player) return;
+  // Tracks that start later are announced in the same place.
+  player.announce = post;
+  player.add(track);
+  // The queue may have changed during the download.
+  const playing = player.current === track;
+  if (playing !== saidPlaying) post(playing ? TEXT.nowPlaying(track) : TEXT.queued(track));
+}
+
+/** Used by the typed commands and by spoken ones. Each returns the reply. */
 const controls: Record<ControlName, (guildId: string) => string> = {
   [PAUSE_COMMAND]: (guildId) => {
     const audio = getPlayer(guildId)?.audio;
@@ -159,50 +147,40 @@ const controls: Record<ControlName, (guildId: string) => string> = {
   },
 };
 
-/** Runs the command in an utterance that has the wake word. */
+/** Runs the command in an utterance that has the wake word. Says nothing unless it is a command. */
 export async function handleSpoken(
-  connection: VoiceConnection, userId: string, text: string,
-  post: (text: string) => void, find = findTrack,
+  connection: VoiceConnection, text: string, post: (text: string) => void, find = findTrack,
 ) {
   const guildId = connection.joinConfig.guildId;
   const command = parseCommand(text);
   // The text itself is not posted, because it may be private talk.
-  if (!command) {
-    post(TEXT.heardName(userId));
-    return;
-  }
+  if (!command) return;
   if (command.name !== PLAY_COMMAND) {
-    post(TEXT.heardCommand(userId, command.name));
     post(controls[command.name](guildId));
     return;
   }
 
-  post(TEXT.heardCommand(userId, `play ${command.query}`));
-  const track = await find(command.query, false);
-  if (!track) {
-    post(TEXT.notFound(command.query));
-    return;
-  }
-  // A player for a destroyed connection would never be cleaned up.
-  if (getVoiceConnection(guildId) !== connection) return;
-  const player = playerFor(connection);
-  player.announce = post;
-  player.add(track);
-  // Otherwise "Now playing" was already posted.
-  if (player.current !== track) post(TEXT.queued(track));
+  await request(guildId, command.query, false, post, async () => {
+    // A player for a destroyed connection would never be cleaned up.
+    if (getVoiceConnection(guildId) !== connection) return;
+    return playerFor(connection);
+  }, find);
 }
 
-async function queue(interaction: ChatInputCommandInteraction<'cached'>) {
-  const player = getPlayer(interaction.guildId);
-  await interaction.reply(player?.current ? TEXT.queue(player.current, player.queue) : TEXT.nothingPlaying);
+async function queue(message: Message<true>) {
+  const player = getPlayer(message.guildId);
+  await message.channel.send(player?.current ? TEXT.queue(player.current, player.queue) : TEXT.nothingPlaying);
 }
 
-async function listen(interaction: ChatInputCommandInteraction<'cached'>) {
-  if (interaction.options.getSubcommand() === LISTEN_ON) {
-    optIn(interaction.member.id);
-    await interaction.reply({ content: TEXT.listeningOn, flags: MessageFlags.Ephemeral });
+async function listen(message: Message<true>, argument: string) {
+  const choice = argument.toLowerCase();
+  if (choice === LISTEN_ON) {
+    optIn(message.author.id);
+    await message.channel.send(TEXT.listeningOn);
+  } else if (choice === LISTEN_OFF) {
+    optOut(message.author.id);
+    await message.channel.send(TEXT.listeningOff);
   } else {
-    optOut(interaction.member.id);
-    await interaction.reply({ content: TEXT.listeningOff, flags: MessageFlags.Ephemeral });
+    await message.channel.send(TEXT.listenUsage);
   }
 }

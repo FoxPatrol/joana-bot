@@ -9,7 +9,7 @@ export async function connect(channel: VoiceBasedChannel) {
     adapterCreator: channel.guild.voiceAdapterCreator,
     selfDeaf: false,
   });
-  // A repeated /join returns the same connection.
+  // A repeated !join returns the same connection.
   if (!connection.listenerCount('error')) {
     connection.on('error', console.error);
     // Moving the bot to another channel reconnects by itself; being kicked does not.
@@ -27,7 +27,7 @@ export async function connect(channel: VoiceBasedChannel) {
   try {
     await entersState(connection, VoiceConnectionStatus.Ready, JOIN_TIMEOUT_MS);
   } catch (error) {
-    // /leave may already have destroyed it, and destroying twice throws.
+    // !leave may already have destroyed it, and destroying twice throws.
     if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
     throw error;
   }

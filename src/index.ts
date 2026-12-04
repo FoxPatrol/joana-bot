@@ -1,5 +1,5 @@
-import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
-import { commands, handleCommand } from './commands.ts';
+import { Client, Events, GatewayIntentBits } from 'discord.js';
+import { handleCommand } from './commands.ts';
 import { TEXT } from './consts.ts';
 import { DISCORD_TOKEN } from './settings.ts';
 import { loadTranscriber } from './transcribe.ts';
@@ -11,29 +11,32 @@ if (!DISCORD_TOKEN) {
 }
 
 const client = new Client({
-  intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildVoiceStates,
+    GatewayIntentBits.GuildMessages,
+    // Privileged, so it must be enabled in the Developer Portal.
+    GatewayIntentBits.MessageContent,
+  ],
   // Track titles come from outside, so they must not ping anyone.
   allowedMentions: { parse: [] },
 });
 
 client.once(Events.ClientReady, async (ready) => {
-  await ready.application.commands.set(commands);
+  // Removes the slash commands that older versions registered.
+  await ready.application.commands.set([]);
   console.log(`Logged in as ${ready.user.tag}`);
 });
 
 client.on(Events.VoiceStateUpdate, ({ guild }) => leaveIfAlone(guild));
 
-client.on(Events.InteractionCreate, async (interaction) => {
-  if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;
+client.on(Events.MessageCreate, async (message) => {
+  if (message.author.bot || !message.inGuild()) return;
   try {
-    await handleCommand(interaction);
+    await handleCommand(message);
   } catch (error) {
-    console.error(`/${interaction.commandName} failed:`, error);
-    const content = TEXT.somethingWrong;
-    await (interaction.deferred
-      ? interaction.editReply(content)
-      : interaction.reply({ content, flags: MessageFlags.Ephemeral })
-    ).catch(console.error);
+    console.error('Typed command failed:', error);
+    await message.channel.send(TEXT.somethingWrong).catch(console.error);
   }
 });
 

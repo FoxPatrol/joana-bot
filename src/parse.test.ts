@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseCommand } from './parse.ts';
+import { parseCommand, parseTyped } from './parse.ts';
 import {
+  LISTEN_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
   RESUME_COMMAND,
@@ -102,5 +103,35 @@ const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
 for (const { text, command } of CASES) {
   test(`parses "${text}"`, () => {
     assert.deepEqual(parseCommand(text), command);
+  });
+}
+
+const TYPED_PLAY_TEXT = '!play Africa by Toto';
+const TYPED_PLAY_ARGUMENT = 'Africa by Toto';
+// The name is lowercased and the spaces around the message are trimmed.
+const TYPED_LISTEN_TEXT = '  !Listen  OFF ';
+const TYPED_LISTEN_ARGUMENT = 'OFF';
+const TYPED_PAUSE_TEXT = '!pause';
+const NO_ARGUMENT = '';
+const WITHOUT_BANG_TEXT = 'play Africa';
+const LONE_BANG_TEXT = '!';
+const DOUBLE_BANG_TEXT = '!!!';
+const SPACED_BANG_TEXT = '! play';
+const MID_TEXT = 'hey !play Africa';
+
+const TYPED_CASES: { text: string; typed: ReturnType<typeof parseTyped> }[] = [
+  { text: TYPED_PLAY_TEXT, typed: { name: PLAY_COMMAND, argument: TYPED_PLAY_ARGUMENT } },
+  { text: TYPED_LISTEN_TEXT, typed: { name: LISTEN_COMMAND, argument: TYPED_LISTEN_ARGUMENT } },
+  { text: TYPED_PAUSE_TEXT, typed: { name: PAUSE_COMMAND, argument: NO_ARGUMENT } },
+  { text: WITHOUT_BANG_TEXT, typed: undefined },
+  { text: LONE_BANG_TEXT, typed: undefined },
+  { text: DOUBLE_BANG_TEXT, typed: undefined },
+  { text: SPACED_BANG_TEXT, typed: undefined },
+  { text: MID_TEXT, typed: undefined },
+];
+
+for (const { text, typed } of TYPED_CASES) {
+  test(`parses typed "${text}"`, () => {
+    assert.deepEqual(parseTyped(text), typed);
   });
 }

@@ -1,5 +1,5 @@
 import { escapeMarkdown, type VoiceBasedChannel } from 'discord.js';
-import type { ControlName, Track } from './types.ts';
+import type { ControlName, Track, TrackInfo } from './types.ts';
 
 export const MUSIC_FOLDER = 'music';
 export const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.ogg', '.opus', '.m4a', '.wav'];
@@ -52,6 +52,8 @@ export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
 // Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.
 export const MAX_UTTERANCE_SAMPLES = 160_000;
 
+// A typed command such as "!play Africa": the name, then the rest as the argument.
+export const TYPED_PATTERN = /^!([a-z]+)(?:\s+(.+))?$/is;
 export const JOIN_COMMAND = 'join';
 export const LEAVE_COMMAND = 'leave';
 export const PLAY_COMMAND = 'play';
@@ -60,7 +62,6 @@ export const RESUME_COMMAND = 'resume';
 export const SKIP_COMMAND = 'skip';
 export const STOP_COMMAND = 'stop';
 export const QUEUE_COMMAND = 'queue';
-export const QUERY_OPTION = 'query';
 export const LISTEN_COMMAND = 'listen';
 export const LISTEN_ON = 'on';
 export const LISTEN_OFF = 'off';
@@ -80,7 +81,7 @@ export const CONTROL_PATTERNS: Record<ControlName, RegExp> = {
   [STOP_COMMAND]: control('stop(?:s|ped)?|p[aá]ra|parar|pare|pra'),
 };
 
-function trackName(track: Track) {
+function trackName(track: TrackInfo) {
   const artist = track.artist ? ` by ${escapeMarkdown(track.artist)}` : '';
   // Angle brackets stop Discord from embedding the link.
   const link = track.link ? ` (<${track.link}>)` : '';
@@ -88,25 +89,19 @@ function trackName(track: Track) {
 }
 
 export const TEXT = {
-  joinDescription: 'Join your voice channel',
-  leaveDescription: 'Leave the voice channel',
-  playDescription: 'Play a track, or add it to the queue',
-  queryDescription: 'Song title, artist or YouTube link',
-  pauseDescription: 'Pause the current track',
-  resumeDescription: 'Resume the paused track',
-  skipDescription: 'Skip the current track',
-  stopDescription: 'Stop playing and clear the queue',
-  queueDescription: 'Show the current track and what is next',
-  listenDescription: 'Choose whether I listen when you speak',
-  listenOnDescription: 'Let me listen when you speak, which is the default',
-  listenOffDescription: 'Stop listening to you',
+  playUsage: 'Add a song title, artist or YouTube link, such as `!play Africa`.',
+  listenUsage: 'Use `!listen on` or `!listen off`.',
   joinFirst: 'Join a voice channel first.',
   cantJoin: (channel: VoiceBasedChannel) => `I can't join ${channel}.`,
   joined: (channel: VoiceBasedChannel) => `Joined ${channel}.`,
   left: 'Left the voice channel.',
   notInVoice: "I'm not in a voice channel.",
-  nowPlaying: (track: Track) => `Now playing: ${trackName(track)}`,
-  queued: (track: Track) => `Added ${trackName(track)} to the queue.`,
+  nowPlaying: (track: TrackInfo) => `Now playing: ${trackName(track)}`,
+  queued: (track: TrackInfo) => `Added ${trackName(track)} to the queue.`,
+  // Annotated, because it refers to TEXT itself.
+  downloading: (track: TrackInfo): string => `${TEXT.nowPlaying(track)} - downloading music, will start in around 10s.`,
+  // A pasted link has no known title until it is downloaded.
+  unknownTitle: 'YouTube video',
   notFound: (query: string) => `I couldn't find "${escapeMarkdown(query)}", or it is live or longer than an hour.`,
   trackFailed: (track: Track) => `I couldn't play ${trackName(track)}, so I skipped it.`,
   skipped: (track: Track) => `Skipped ${trackName(track)}.`,
@@ -115,11 +110,9 @@ export const TEXT = {
   stopped: 'Stopped, and cleared the queue.',
   nothingPlaying: 'Nothing is playing.',
   nothingPaused: 'Nothing is paused.',
-  listeningNotice: 'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". I post the commands I hear in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use /listen off if you don\'t want this.',
+  listeningNotice: 'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
   listeningOn: 'I\'m listening when you speak. What you say appears in my log with your name.',
-  listeningOff: "I've stopped listening to you. This lasts until you use /listen on, or until I restart.",
-  heardName: (userId: string) => `I heard my name from <@${userId}>, but no command.`,
-  heardCommand: (userId: string, command: string) => `I heard "${escapeMarkdown(command)}" from <@${userId}>.`,
+  listeningOff: "I've stopped listening to you. This lasts until you use !listen on, or until I restart.",
   queue: (current: Track, upcoming: Track[]): string => {
     const lines = [TEXT.nowPlaying(current)];
     if (upcoming.length) {
