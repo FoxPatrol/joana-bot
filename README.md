@@ -1,6 +1,6 @@
 # joana-bot
 
-A Discord music bot controlled by voice. It plays music through slash commands, and can listen for its name. Spoken commands are planned in [PLAN.md](PLAN.md).
+A Discord music bot controlled by voice. It plays music through spoken commands and slash commands. [PLAN.md](PLAN.md) holds the design.
 
 ## Setup
 
@@ -27,11 +27,19 @@ If YouTube songs stop working, run the start command again. It fetches the lates
 
 ## Listening
 
-The bot listens for "Joana" from everyone in its voice channel, and posts a notice saying so when it joins. It posts a message when a finished phrase in its log contains "Joana". Spoken commands do nothing yet.
+The bot listens for "Joana" from everyone in its voice channel, and posts a notice saying so when it joins. Say the name and the command in one breath:
+
+- "Joana, play Africa by Toto"
+- "Joana, pause", "resume", "skip" or "stop"
+- In Portuguese: "Joana, toca Garota de Ipanema", "pausa", "continua", "próxima" or "para a música"
+
+Say English song titles with the English "play". In a Portuguese sentence the bot usually misspells them.
+
+The bot posts the command it heard and what it did. If it heard its name but no command, it says only that.
 
 Its log shows what each person says, with their name. It checks after each half second of speech, and prints the phrase again when its words change. `npm run dev` shows the log, and so does `docker compose logs --follow`. Docker keeps the last 1 MB of it.
 
-Speech is turned into text inside the bot's container. Audio is never saved, and nothing is sent to anyone else. `/listen off` stops it listening to you, and keeps you out of the log, until you use `/listen on` or the bot restarts.
+Speech is turned into text inside the bot's container. Audio is never saved. Only commands leave the container: they are posted in the Discord text channel, and songs are looked up on YouTube. `/listen off` stops it listening to you, and keeps you out of the log, until you use `/listen on` or the bot restarts.
 
 If a new command is missing in Discord, reload the app with Ctrl+R.
 

@@ -32,7 +32,8 @@ export class Library {
     this.#queries = new Map(Object.entries(index.queries));
   }
 
-  async find(query: string): Promise<Track | undefined> {
+  /** Spoken requests are not remembered, for privacy. */
+  async find(query: string, remember = true): Promise<Track | undefined> {
     // Without spaces, so "pokerface" and "poker face" are one request.
     const key = words(query).join('');
     let id = videoId(query) ?? this.#queries.get(key) ?? this.#similar(query);
@@ -41,7 +42,7 @@ export class Library {
     if (!id) return;
     const video = await this.#video(id);
     if (!video) return;
-    if (searched) { this.#queries.set(key, id); this.#save(); }
+    if (searched && remember) { this.#queries.set(key, id); this.#save(); }
     return {
       title: video.title,
       artist: video.artist,

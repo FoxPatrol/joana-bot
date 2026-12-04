@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A Discord music bot controlled by voice, in TypeScript on Node 22. `src/index.ts` connects to Discord, `src/commands.ts` defines and handles the slash commands, `src/voice.ts` joins and leaves channels, `src/player.ts` holds each server's queue, and `src/music.ts` finds tracks: in `music/`, then through `src/library.ts`, which saves YouTube songs that `src/youtube.ts` fetches. `src/listen.ts` receives the voices of everyone who has not used `/listen off`, and `src/transcribe.ts` turns them into text for the log and the wake word. The bot runs in Docker, which supplies `ffmpeg`, `yt-dlp` and the speech model. `PLAN.md` holds the design decisions, the build phases and their progress. Read it before building a new part.
+A Discord music bot controlled by voice, in TypeScript on Node 22. `src/index.ts` connects to Discord, `src/commands.ts` defines and handles the slash commands, `src/voice.ts` joins and leaves channels, `src/player.ts` holds each server's queue, and `src/music.ts` finds tracks: in `music/`, then through `src/library.ts`, which saves YouTube songs that `src/youtube.ts` fetches. `src/listen.ts` receives the voices of everyone who has not used `/listen off`, and `src/transcribe.ts` turns them into text for the log and the wake word. The text of an utterance with the wake word goes to `handleSpoken` in `src/commands.ts`, which reads the command with `src/parse.ts`. The bot runs in Docker, which supplies `ffmpeg`, `yt-dlp` and the speech model. `PLAN.md` holds the design decisions, the build phases and their progress. Read it before building a new part.
 
 ## Docs (the project's knowledge base)
 
@@ -82,4 +82,4 @@ When user says to commit and push / to ship it, create summary of changes and co
 - No user-facing text inline: bot replies and command descriptions come from a const object in the folder's `consts.ts` (templates as functions). Tests keep literal expected text.
 - Constants, environment values and shared types go in `consts.ts`, `settings.ts` and `types.ts`. The implementer agent's file has the details.
 - Relative imports end in `.ts`, because `tsx` runs the source directly.
-- Never save or log audio. Transcripts go only to the container's log, and nowhere else. Never listen to people who opted out. See "Privacy" in `PLAN.md`.
+- Never save or log audio. Transcripts go only to the container's log. The one exception is a recognized command, which is posted in the text channel and searched on YouTube. Never listen to people who opted out. See "Privacy" in `PLAN.md`.

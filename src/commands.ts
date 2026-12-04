@@ -1,4 +1,4 @@
-import { AudioPlayerStatus, getVoiceConnection } from '@discordjs/voice';
+import { AudioPlayerStatus, getVoiceConnection, type VoiceConnection } from '@discordjs/voice';
 import {
   InteractionContextType,
   MessageFlags,
@@ -24,7 +24,9 @@ import {
 } from './consts.ts';
 import { listenerFor, optIn, optOut } from './listen.ts';
 import { findTrack } from './music.ts';
+import { parseCommand } from './parse.ts';
 import { getPlayer, playerFor } from './player.ts';
+import type { ControlName } from './types.ts';
 import { connect } from './voice.ts';
 
 export const commands = [
@@ -61,13 +63,10 @@ export async function handleCommand(interaction: ChatInputCommandInteraction<'ca
     case PLAY_COMMAND:
       return play(interaction);
     case PAUSE_COMMAND:
-      return pause(interaction);
     case RESUME_COMMAND:
-      return resume(interaction);
     case SKIP_COMMAND:
-      return skip(interaction);
     case STOP_COMMAND:
-      return stop(interaction);
+      return interaction.reply(controls[interaction.commandName](interaction.guildId));
     case QUEUE_COMMAND:
       return queue(interaction);
     case LISTEN_COMMAND:
@@ -93,7 +92,10 @@ async function connectAndListen(interaction: ChatInputCommandInteraction<'cached
   const post = (text: string) => void interaction.channel?.send(text).catch(console.error);
   // Other bots, such as music bots, must not trigger this one.
   const listener = listenerFor(connection, (userId) => guild.members.cache.get(userId)?.user.bot === false);
-  listener.onWake = (userId) => post(TEXT.heardName(userId));
+  listener.onWake = (userId, text) => void handleSpoken(connection, userId, text, post).catch((error) => {
+    console.error('Spoken command failed:', error);
+    post(TEXT.somethingWrong);
+  });
   listener.onSpeech = (userId, text) => console.log(`${guild.members.cache.get(userId)?.displayName}: ${text}`);
   if (entering) post(TEXT.listeningNotice);
   return connection;
@@ -135,26 +137,59 @@ async function play(interaction: ChatInputCommandInteraction<'cached'>) {
   await interaction.editReply(TEXT.queued(track));
 }
 
-async function pause(interaction: ChatInputCommandInteraction<'cached'>) {
-  const audio = getPlayer(interaction.guildId)?.audio;
-  // pause() returns false when the track is already paused.
-  const paused = audio?.pause() || audio?.state.status === AudioPlayerStatus.Paused;
-  await interaction.reply(paused ? TEXT.paused : TEXT.nothingPlaying);
-}
+/** Used by the slash commands and by spoken ones. Each returns the reply. */
+const controls: Record<ControlName, (guildId: string) => string> = {
+  [PAUSE_COMMAND]: (guildId) => {
+    const audio = getPlayer(guildId)?.audio;
+    // pause() returns false when the track is already paused.
+    const paused = audio?.pause() || audio?.state.status === AudioPlayerStatus.Paused;
+    return paused ? TEXT.paused : TEXT.nothingPlaying;
+  },
+  [RESUME_COMMAND]: (guildId) => {
+    const resumed = getPlayer(guildId)?.audio.unpause();
+    return resumed ? TEXT.resumed : TEXT.nothingPaused;
+  },
+  [SKIP_COMMAND]: (guildId) => {
+    const skipped = getPlayer(guildId)?.skip();
+    return skipped ? TEXT.skipped(skipped) : TEXT.nothingPlaying;
+  },
+  [STOP_COMMAND]: (guildId) => {
+    const stopped = getPlayer(guildId)?.stop();
+    return stopped ? TEXT.stopped : TEXT.nothingPlaying;
+  },
+};
 
-async function resume(interaction: ChatInputCommandInteraction<'cached'>) {
-  const resumed = getPlayer(interaction.guildId)?.audio.unpause();
-  await interaction.reply(resumed ? TEXT.resumed : TEXT.nothingPaused);
-}
+/** Runs the command in an utterance that has the wake word. */
+export async function handleSpoken(
+  connection: VoiceConnection, userId: string, text: string,
+  post: (text: string) => void, find = findTrack,
+) {
+  const guildId = connection.joinConfig.guildId;
+  const command = parseCommand(text);
+  // The text itself is not posted, because it may be private talk.
+  if (!command) {
+    post(TEXT.heardName(userId));
+    return;
+  }
+  if (command.name !== PLAY_COMMAND) {
+    post(TEXT.heardCommand(userId, command.name));
+    post(controls[command.name](guildId));
+    return;
+  }
 
-async function skip(interaction: ChatInputCommandInteraction<'cached'>) {
-  const skipped = getPlayer(interaction.guildId)?.skip();
-  await interaction.reply(skipped ? TEXT.skipped(skipped) : TEXT.nothingPlaying);
-}
-
-async function stop(interaction: ChatInputCommandInteraction<'cached'>) {
-  const stopped = getPlayer(interaction.guildId)?.stop();
-  await interaction.reply(stopped ? TEXT.stopped : TEXT.nothingPlaying);
+  post(TEXT.heardCommand(userId, `play ${command.query}`));
+  const track = await find(command.query, false);
+  if (!track) {
+    post(TEXT.notFound(command.query));
+    return;
+  }
+  // A player for a destroyed connection would never be cleaned up.
+  if (getVoiceConnection(guildId) !== connection) return;
+  const player = playerFor(connection);
+  player.announce = post;
+  player.add(track);
+  // Otherwise "Now playing" was already posted.
+  if (player.current !== track) post(TEXT.queued(track));
 }
 
 async function queue(interaction: ChatInputCommandInteraction<'cached'>) {

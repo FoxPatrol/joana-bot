@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { INDEX_FILE } from './consts.ts';
+import { words } from './match.ts';
 import { Library } from './library.ts';
 
 const POKER_FACE_QUERY = 'Poker Face';
+// Not POKER_FACE_QUERY: a saved title would match that by its words, so YouTube is not asked again.
+const SPOKEN_QUERY = 'poker face by lady gaga';
 const POKER_FACE_ID = 'PokerFace01';
 const POKER_FACE_TITLE = 'Lady Gaga - Poker Face (Official Music Video)';
 const BAD_ROMANCE_QUERY = 'Bad Romance';
@@ -137,6 +141,19 @@ test('a saved file deleted from disk is downloaded again', () => withFolder(asyn
   assert.equal(track?.source, sourceOf(folder, POKER_FACE_ID));
   assert.deepEqual(fake.searches, [POKER_FACE_QUERY]);
   assert.deepEqual(fake.downloads, [POKER_FACE_ID, POKER_FACE_ID]);
+}));
+
+test('a request found with remember false is searched again, and its words are not saved', () => withFolder(async (folder) => {
+  const fake = fakeYoutube({ [SPOKEN_QUERY]: POKER_FACE_ID });
+  const library = new Library(folder, fake.youtube);
+  await library.find(SPOKEN_QUERY, false);
+  const track = await library.find(SPOKEN_QUERY, false);
+  assert.equal(track?.source, sourceOf(folder, POKER_FACE_ID));
+  assert.deepEqual(fake.searches, [SPOKEN_QUERY, SPOKEN_QUERY]);
+  assert.deepEqual(fake.downloads, [POKER_FACE_ID]);
+  const index = readFileSync(join(folder, INDEX_FILE), 'utf8');
+  assert.equal(index.includes(SPOKEN_QUERY), false);
+  assert.equal(index.includes(words(SPOKEN_QUERY).join('')), false);
 }));
 
 test('a YouTube link downloads its own video ID, with no search', () => withFolder(async (folder) => {

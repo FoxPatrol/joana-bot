@@ -42,7 +42,7 @@ class FakeReceiver {
   }
 }
 
-// Fake clock, so the 800 ms end timer never runs and the test never waits on it.
+// Fake clock, so the end timer never runs and the test never waits on it.
 function newReceiver(t: TestContext) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const receiver = new FakeReceiver();
@@ -124,6 +124,20 @@ for (const { name, text, wakes: expected } of WAKE_CASES) {
     assert.deepEqual(wakes, expected);
   });
 }
+
+test('onWake gets the person id and the final text', async (t) => {
+  const receiver = newReceiver(t);
+  const { listener } = newListener(t, receiver, { transcribe: async () => WAKE_TEXT });
+  const calls: { userId: string; text: string }[] = [];
+  listener.onWake = (userId, text) => calls.push({ userId, text });
+  const stream = startSpeaking(receiver, USER_ID);
+  const heard = once(stream, 'data');
+  stream.push(FRAME_PACKET);
+  await heard;
+  await endUtterance(stream);
+  await settle();
+  assert.deepEqual(calls, [{ userId: USER_ID, text: WAKE_TEXT }]);
+});
 
 test('a half-second guess with the wake word does not call onWake when the final text lacks it', async (t) => {
   const receiver = newReceiver(t);

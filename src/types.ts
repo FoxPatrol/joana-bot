@@ -1,3 +1,5 @@
+import type { PAUSE_COMMAND, PLAY_COMMAND, RESUME_COMMAND, SKIP_COMMAND, STOP_COMMAND } from './consts.ts';
+
 export interface Track {
   title: string;
   /** File path or stream URL, as ffmpeg takes it. */
@@ -15,3 +17,8 @@ export interface Video {
 
 /** Turns 16 kHz mono samples into text. */
 export type Transcribe = (samples: Float32Array) => Promise<string>;
+
+export type ControlName = typeof PAUSE_COMMAND | typeof RESUME_COMMAND | typeof SKIP_COMMAND | typeof STOP_COMMAND;
+
+/** A command said with the wake word. */
+export type SpokenCommand = { name: typeof PLAY_COMMAND; query: string } | { name: ControlName };

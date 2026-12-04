@@ -7,10 +7,11 @@ import type { Track } from './types.ts';
 
 const library = new Library();
 
-export async function findTrack(query: string): Promise<Track | undefined> {
+/** Spoken requests are not remembered, for privacy. */
+export async function findTrack(query: string, remember = true): Promise<Track | undefined> {
   // Nothing to search for, such as "?!".
   if (!words(query).length) return;
-  return await searchFolder(query, MUSIC_FOLDER) ?? library.find(query);
+  return await searchFolder(query, MUSIC_FOLDER) ?? library.find(query, remember);
 }
 
 /** Finds a file whose name has every word of the query, ignoring case, accents and punctuation. */

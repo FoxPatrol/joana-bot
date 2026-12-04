@@ -13,7 +13,7 @@ export class GuildPlayer {
   current?: Track;
   readonly queue: Track[] = [];
   readonly audio = createAudioPlayer({ behaviors: { maxMissedFrames: MAX_MISSED_FRAMES } });
-  /** Posts to the text channel of the latest /play. */
+  /** Posts to the text channel of the latest /play or spoken play. */
   announce: (text: string) => void = () => {};
   readonly #load: (source: string) => AudioResource;
 

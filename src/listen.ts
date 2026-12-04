@@ -18,7 +18,7 @@ const optedOut = new Set<string>();
 
 export class Listener {
   /** Runs once for each utterance whose final text has the wake word. */
-  onWake: (userId: string) => void = () => {};
+  onWake: (userId: string, text: string) => void = () => {};
   /** Runs after each half second of someone's speech, with the text of the utterance so far. */
   onSpeech: (userId: string, text: string) => void = () => {};
   readonly #receiver: VoiceReceiver;
@@ -54,7 +54,7 @@ export class Listener {
     const transcript = new LiveTranscript(
       this.#transcribe,
       (text) => { if (!optedOut.has(userId)) this.onSpeech(userId, text); },
-      (text) => { if (!optedOut.has(userId) && words(text).includes(WAKE_WORD)) this.onWake(userId); },
+      (text) => { if (!optedOut.has(userId) && words(text).includes(WAKE_WORD)) this.onWake(userId, text); },
     );
     const stream = this.#receiver.subscribe(userId, {
       end: { behavior: EndBehaviorType.AfterInactivity, duration: UTTERANCE_END_MS },

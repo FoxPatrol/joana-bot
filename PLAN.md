@@ -9,8 +9,8 @@ Prices and policies were checked on 2026-12-04.
 | Decision | Choice | Status |
 |---|---|---|
 | Where music comes from | The `music/` folder, then YouTube through `yt-dlp`, saving each song so it is fetched once | Decided. Private bot for friends only |
-| Spoken language | English to start | Decided |
-| How speech becomes text | On our machine. One model writes the log, and its text decides whether the wake word was said | Decided and in place. Commands will use Parakeet TDT 0.6B v2 in phase 3 |
+| Spoken language | English and Portuguese. The model works out which one by itself | Decided |
+| How speech becomes text | On our machine. One model, Parakeet TDT 0.6B v3, writes the log, and its text decides whether the wake word was said | Decided and in place. Commands are read from the same text |
 | How the bot runs | Docker Compose, in development and when deployed | Decided |
 
 **Using `yt-dlp` breaks YouTube's policies.** Jamendo was tried first and lacks popular songs, so the risk was accepted for a private bot. Do not offer this bot publicly. See [Music options](#music-options).
@@ -33,10 +33,20 @@ flowchart LR
   F -->|Opus| V[Voice channel]
 ```
 
-1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.8 seconds of silence and is capped at 10 seconds.
+1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.5 seconds of silence and is capped at 10 seconds.
 2. **Transcribe.** A local speech-to-text model writes everything said to the log. Audio never leaves the machine.
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
-4. **Parse.** Simple patterns match `play <query>`, `pause`, `resume`, `skip` and `stop`. No LLM is needed for five commands.
+4. **Parse.** Simple patterns match five commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. No LLM is needed.
+
+   | Command | English | Portuguese |
+   |---|---|---|
+   | Play | play | toca, põe, mete |
+   | Pause | pause | pausa, faz pausa |
+   | Resume | resume | continua, retoma |
+   | Skip | skip | salta, próxima, passa à frente |
+   | Stop | stop | para |
+
+   English past tense counts too, because the model often writes "Joana paused the music".
 5. **Play.** Each server has one in-memory queue. ffmpeg converts the track to the format Discord expects.
 
 Slash commands call the same player functions, so the bot still works when speech recognition fails.
@@ -77,10 +87,11 @@ The bot hears people talking, so these rules are part of the design:
 - When a command brings the bot into a channel, it posts a notice that it listens and how to opt out. People who join later, or whose channel an admin drags the bot into, do not get one.
 - An opt-out applies in every server and lasts until the bot restarts.
 - Audio stays in memory and is dropped after processing. It is never saved or logged.
-- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Transcripts go nowhere else.
+- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Apart from commands, transcripts go nowhere else.
+- A recognized command, such as "play Africa", is posted in the text channel with a mention of the speaker, and the song name is sent to YouTube as a search. When the bot hears its name but no command, it does not post what was said.
 - `/listen off` also keeps a person out of the log.
-- The song index saves the text of typed `/play` requests, without who asked. Spoken requests must not be added to it.
-- The notice says that speech is turned into text on our machine and shown in the log.
+- The song index saves the text of typed `/play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `/play`, without who asked.
+- The notice says that speech is turned into text on our machine and shown in the log, and that commands are posted and songs looked up on YouTube.
 
 Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) before inviting the bot to a server you don't run. The page blocked automated access, so its rules on voice data are not confirmed here. Local recording and privacy laws may also apply.
 
@@ -90,34 +101,37 @@ Speech is turned into text on our machine. Measured on 2026-12-04 on the develop
 
 | Model | Parameters | On disk | Process memory | Time | Exact | Notes |
 |---|---|---|---|---|---|---|
-| **Parakeet TDT 0.6B v2, int8** (chosen for commands) | 600M | 632 MB | 0.9 GB | 0.22 s | 34 of 60 | English only |
+| **Parakeet TDT 0.6B v3, int8** (in use) | 600M | 670 MB | about 0.9 GB | 0.3 s for 2 s of speech | Not measured | 25 European languages, including Portuguese |
+| Parakeet TDT 0.6B v2, int8 | 600M | 632 MB | 0.9 GB | 0.22 s | 34 of 60 | English only |
 | Whisper large-v3 turbo, int8 | 809M | 989 MB | 1.7 GB | 2.4 s | 36 of 60 | Too slow for the 3-second goal |
 | Whisper small.en, int8 | 244M | 359 MB | 0.9 GB | 1.2 s | 32 of 60 | |
 | Nemotron streaming 0.6B, int8 | 600M | 632 MB | 1.5 GB | 0.9 s | 30 of 60 | Gives text while the person talks, but costs about 1.7 cores for each speaker |
 | Moonshine base, quantized | 61M | 135 MB | 0.3 GB | 0.10 s, one thread | 27 of 60 | |
-| **Parakeet 110M, int8** (in use for the log and wake word) | 110M | 131 MB | 0.3 GB | 0.08 s, one thread | 24 of 60 | |
+| Parakeet 110M, int8 | 110M | 131 MB | 0.3 GB | 0.08 s, one thread | 24 of 60 | Used first. English only |
 | Qwen3-ASR 0.6B, int8 | 600M | 939 MB | 1.6 GB | 0.95 s | 22 of 60 | Sometimes answers in Chinese |
 
-More threads made the models slower on this machine. The log transcribes a person's utterance again after each half second, which takes 0.03 to 0.11 s for a short command and 0.4 s for ten seconds of speech.
+The log transcribes a person's utterance again after each half second. With v3 and two threads, that takes 0.16 s for one second of speech, 0.6 s for five and 1.1 s for ten. On long speech the log therefore updates less often than every half second, and one speaker keeps up to two cores busy.
 
 Hosted services such as Deepgram were considered first and ruled out, because the audio would leave our machine.
 
 ### Wake word
 
-The speech-to-text model is told to expect "Joana", which it would otherwise write as "Johnny" or "Joe Anna". `WAKE_WORD_SCORE` in `src/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
+The speech-to-text model is told to expect "Joana", which it would otherwise write as "Jonah" or "Donna" in English. `WAKE_WORD_SCORE` in `src/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
 
-Measured on 2026-12-04 with the 110M model and computer-generated voices: 120 phrases that contain the name in three pronunciations, 160 phrases with similar sounds such as "do you wanna" and "Johnny", and 19 minutes of people reading books aloud. Real voices in a call will score differently.
+Measured on 2026-12-04 with v3 and computer-generated voices: in each language, 60 phrases that contain the name and 60 with similar sounds such as "Giovana", "João", "Johanna" and "show Anna". Portuguese used two Brazilian voices and one European, English used six voices that say "Jo-anna". Real voices in a call will score differently, and ordinary conversation was not tested.
 
-| Score | Name found | False, similar sounds | False, 19 minutes of reading |
-|---|---|---|---|
-| 1.5 | 74 of 120 | 0 of 160 | 0 |
-| 2 | 85 of 120 | 0 of 160 | 0 |
-| **3** (in use) | 106 of 120 | 2 of 160 | 0 |
-| 4 | 115 of 120 | 20 of 160 | 2 |
+| Score | Found, Portuguese | Found, English | False, Portuguese | False, English |
+|---|---|---|---|---|
+| 2 | 54 of 60 | 6 of 60 | 0 of 60 | 2 of 60 |
+| 3 | 55 of 60 | 33 of 60 | 0 of 60 | 5 of 60 |
+| **4** (in use) | 57 of 60 | 46 of 60 | 1 of 60 | 8 of 60 |
+| 5 | 59 of 60 | 56 of 60 | 6 of 60 | 15 of 60 |
+
+On the same phrases, the 110M model used before found 56 in Portuguese and 57 in English, with 16 and 18 false. Very short commands such as "Joana, pausa" are sometimes taken for another language.
 
 Alternatives considered:
 
-- **A separate [keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html):** used first. It found the name in only 79 of the same 120 phrases, and it often disagreed with the log.
+- **A separate [keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html):** used first. It found the name in only 79 of 120 English phrases, where the 110M model found 106, and it often disagreed with the log.
 - **Picovoice Porcupine:** a [community report](https://community.home-assistant.io/t/fyi-picovoice-confirmed-free-tier-accesskeys-will-stop-working-after-june-30-2026/1012744) says free keys stopped working after June 30, 2026.
 - **No wake word:** simpler, but ordinary conversation would trigger commands. Not recommended.
 
@@ -177,11 +191,25 @@ Before choosing this, build a small test to confirm that the YouTube player load
 **Done when** at least 18 of 20 commands trigger it, with no more than one false trigger in 30 minutes.
 
 ### Phase 3: voice commands
-- [ ] Add Parakeet TDT 0.6B v2 to the image, and transcribe triggered utterances with it, with a timeout
-- [ ] Parse commands, with tests based on real transcripts
-- [ ] Keep spoken requests out of the song index
-- [ ] Pause music while a command is processed, then resume
-- [ ] Post what the bot heard and did, so mistakes are visible
+- [x] Use a model good enough for commands, in English and Portuguese
+- [x] Parse commands in both languages, with tests based on what the model wrote for computer-generated voices
+- [x] Keep spoken requests out of the song index
+- [x] Post what the bot heard and did, so mistakes are visible
+- [ ] Try the commands with real voices in a call
+- [ ] Start songs that are not saved yet faster
+
+Pausing the music during a command was planned and dropped. It was meant for a second, slower transcription, and the single model needs none.
+
+Measured on 2026-12-04 in the Docker image with v3 and computer-generated voices, on the same clips the patterns were written from. Real voices will score differently.
+
+| Language | Commands | Woke the bot | Right command |
+|---|---|---|---|
+| English | 70 | 60 | 59 |
+| Portuguese, two European and two Brazilian voices | 80 | 75 | 64 |
+
+- "Right command" does not check the song name. English titles in a Portuguese sentence usually come out wrong: "toca Africa dos Toto" became "toca a fica dos Toto". In English sentences most were right.
+- "Joana, para" worked for one voice of four, and "Joana, para a música" for all four, so the notice suggests the longer one.
+- Transcribing a finished command took 0.3 s (median), after the 0.5 s of silence that ends it. Finding a saved song then took 0 to 2 s. A song not saved yet took about 11 s to search and download, which misses the goal below.
 
 **Done when** "Joana, play X" starts the right song within about 3 seconds.
 
@@ -195,7 +223,7 @@ Before choosing this, build a small test to confirm that the YouTube player load
 | YouTube changes break `yt-dlp` | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing |
 | YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account |
 | The model mishears "Joana" | Adjust `WAKE_WORD_SCORE`, or try another name |
-| Song titles are transcribed wrongly | Match filenames loosely, and show what was heard |
+| Song titles are transcribed wrongly | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
 | Music from someone's speakers triggers the bot | Recommend headphones, and require the wake word for every command |
 
 ## Left out for now
