@@ -1,32 +1,64 @@
-import { escapeMarkdown, type VoiceBasedChannel } from 'discord.js';
-import type { ControlName, Track, TrackInfo } from './types.ts';
+import { escapeMarkdown, type VoiceBasedChannel } from "discord.js";
+import type { ControlName, Track, TrackInfo } from "./types.ts";
 
-export const MUSIC_FOLDER = 'music';
-export const AUDIO_EXTENSIONS = ['.mp3', '.flac', '.ogg', '.opus', '.m4a', '.wav'];
-export const MISSING_FOLDER_CODE = 'ENOENT';
-export const CACHE_FOLDER = 'cache';
-export const INDEX_FILE = 'index.json';
-export const INDEX_TEMP_SUFFIX = '.tmp';
-export const YTDLP_COMMAND = 'yt-dlp';
+export const MUSIC_FOLDER = "music";
+export const AUDIO_EXTENSIONS = [
+  ".mp3",
+  ".flac",
+  ".ogg",
+  ".opus",
+  ".m4a",
+  ".wav",
+];
+export const MISSING_FOLDER_CODE = "ENOENT";
+export const CACHE_FOLDER = "cache";
+export const INDEX_FILE = "index.json";
+export const INDEX_TEMP_SUFFIX = ".tmp";
+export const YTDLP_COMMAND = "yt-dlp";
+// Of the yt-dlp clients tried on 2026-12-04, the only one that works without waiting 4 to 6 seconds for an ad.
+export const FAST_CLIENT_ARGS = [
+  "--extractor-args",
+  "youtube:player_client=visionos",
+];
 export const SEARCH_TIMEOUT_MS = 30_000;
-export const DOWNLOAD_TIMEOUT_MS = 300_000;
+// Short, because a stuck fast download still has the default clients to fall back on.
+export const FAST_DOWNLOAD_TIMEOUT_MS = 30_000;
+export const DOWNLOAD_TIMEOUT_MS = 30_000;
 // yt-dlp syntax; one hour.
-export const VIDEO_FILTER = '!is_live & duration <= 3600';
-export const YOUTUBE_WATCH_URL = 'https://www.youtube.com/watch?v=';
-export const YOUTUBE_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtu.be'];
-export const SHORT_LINK_HOST = 'youtu.be';
-export const WEB_PROTOCOLS = ['http:', 'https:'];
-export const VIDEO_ID_PARAM = 'v';
+export const VIDEO_FILTER = "!is_live & duration <= 3600";
+export const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=";
+export const YOUTUBE_HOSTS = [
+  "youtube.com",
+  "www.youtube.com",
+  "m.youtube.com",
+  "music.youtube.com",
+  "youtu.be",
+];
+export const SHORT_LINK_HOST = "youtu.be";
+export const WEB_PROTOCOLS = ["http:", "https:"];
+export const VIDEO_ID_PARAM = "v";
 // Path names whose next segment is the video ID.
-export const EMBED_SEGMENTS = ['shorts', 'live', 'embed'];
+export const EMBED_SEGMENTS = ["shorts", "live", "embed"];
 // YouTube IDs are 11 characters.
 export const VIDEO_ID_PATTERN = /^[\w-]{11}$/;
 // One word, such as "hello", fits too many songs to guess.
 export const MIN_SIMILAR_WORDS = 2;
 // A title with one of these only matches a request that says it too.
 export const VARIANT_WORDS = [
-  'live', 'remix', 'cover', 'karaoke', 'instrumental', 'acoustic', 'slowed', 'sped', 'nightcore', 'mashup', 'parody',
-  'reaction', 'tutorial', 'piano',
+  "live",
+  "remix",
+  "cover",
+  "karaoke",
+  "instrumental",
+  "acoustic",
+  "slowed",
+  "sped",
+  "nightcore",
+  "mashup",
+  "parody",
+  "reaction",
+  "tutorial",
+  "piano",
 ];
 
 export const JOIN_TIMEOUT_MS = 20_000;
@@ -44,9 +76,9 @@ export const INT16_SCALE = 32_768;
 export const BYTES_PER_SAMPLE = 2;
 export const UTTERANCE_END_MS = 500;
 
-export const SPEECH_MODEL_FOLDER = 'models/speech';
+export const SPEECH_MODEL_FOLDER = "models/speech";
 // As words() returns it.
-export const WAKE_WORD = 'joana';
+export const WAKE_WORD = "joana";
 // Half a second.
 export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
 // Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.
@@ -54,77 +86,94 @@ export const MAX_UTTERANCE_SAMPLES = 160_000;
 
 // A typed command such as "!play Africa": the name, then the rest as the argument.
 export const TYPED_PATTERN = /^!([a-z]+)(?:\s+(.+))?$/is;
-export const JOIN_COMMAND = 'join';
-export const LEAVE_COMMAND = 'leave';
-export const PLAY_COMMAND = 'play';
-export const PAUSE_COMMAND = 'pause';
-export const RESUME_COMMAND = 'resume';
-export const SKIP_COMMAND = 'skip';
-export const STOP_COMMAND = 'stop';
-export const QUEUE_COMMAND = 'queue';
-export const LISTEN_COMMAND = 'listen';
-export const LISTEN_ON = 'on';
-export const LISTEN_OFF = 'off';
+export const JOIN_COMMAND = "join";
+export const LEAVE_COMMAND = "leave";
+export const PLAY_COMMAND = "play";
+export const PAUSE_COMMAND = "pause";
+export const RESUME_COMMAND = "resume";
+export const SKIP_COMMAND = "skip";
+export const STOP_COMMAND = "stop";
+export const QUEUE_COMMAND = "queue";
+export const LISTEN_COMMAND = "listen";
+export const LISTEN_ON = "on";
+export const LISTEN_OFF = "off";
 
 // The model often puts an English command in the past tense: "Joana paused the music."
 const CALL = String.raw`\bjoana[^\p{L}\p{N}]+(?:(?:(?:can|could|would|will) you|podes?)\s+)?(?:(?:please|por favor)[,\s]+)?`;
 // Before an English title it also writes "toca" as "toka" or "talka", "põe" as "poin" or "point", and "mete" as "met" or "matt".
-export const PLAY_PATTERN = new RegExp(String.raw`${CALL}(?:play(?:ed|s)?|tocar?|toka|talka|põe|point?|mete?|matt)[,\s]+(?:a música\s+)?(.+?)(?:[,\s]+(?:please|por favor))?[^\p{L}\p{N}]*$`, 'iu');
+export const PLAY_PATTERN = new RegExp(
+  String.raw`${CALL}(?:play(?:ed|s)?|tocar?|toka|talka|põe|point?|mete?|matt)[,\s]+(?:a música\s+)?(.+?)(?:[,\s]+(?:please|por favor))?[^\p{L}\p{N}]*$`,
+  "iu",
+);
 // Only filler may follow, so "Joana stopped by yesterday" is not a command.
-const FILLER = 'the|this|that|it|song|track|music|playing|please|a|esta|essa|música|de|tocar|por favor';
-const control = (verbs: string) => new RegExp(String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`, 'iu');
+const FILLER =
+  "the|this|that|it|song|track|music|playing|please|a|esta|essa|música|de|tocar|por favor";
+const control = (verbs: string) =>
+  new RegExp(
+    String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`,
+    "iu",
+  );
 export const CONTROL_PATTERNS: Record<ControlName, RegExp> = {
-  [PAUSE_COMMAND]: control('pause[ds]?|pausar?|faz(?:er)? (?:uma )?pausa'),
-  [RESUME_COMMAND]: control('resume[ds]?|continuar?|retomar?'),
-  [SKIP_COMMAND]: control('skip(?:s|ped)?|saltar?|próxima|passar? [àa] frente'),
+  [PAUSE_COMMAND]: control("pause[ds]?|pausar?|faz(?:er)? (?:uma )?pausa"),
+  [RESUME_COMMAND]: control("resume[ds]?|continuar?|retomar?"),
+  [SKIP_COMMAND]: control("skip(?:s|ped)?|saltar?|próxima|passar? [àa] frente"),
   // The model also writes "para" as "pra" or "pare".
-  [STOP_COMMAND]: control('stop(?:s|ped)?|p[aá]ra|parar|pare|pra'),
+  [STOP_COMMAND]: control("stop(?:s|ped)?|p[aá]ra|parar|pare|pra"),
 };
 
 function trackName(track: TrackInfo) {
-  const artist = track.artist ? ` by ${escapeMarkdown(track.artist)}` : '';
+  const artist = track.artist ? ` by ${escapeMarkdown(track.artist)}` : "";
   // Angle brackets stop Discord from embedding the link.
-  const link = track.link ? ` (<${track.link}>)` : '';
+  const link = track.link ? ` (<${track.link}>)` : "";
   return `**${escapeMarkdown(track.title)}**${artist}${link}`;
 }
 
 export const TEXT = {
-  playUsage: 'Add a song title, artist or YouTube link, such as `!play Africa`.',
-  listenUsage: 'Use `!listen on` or `!listen off`.',
-  joinFirst: 'Join a voice channel first.',
+  playUsage:
+    "Add a song title, artist or YouTube link, such as `!play Africa`.",
+  listenUsage: "Use `!listen on` or `!listen off`.",
+  joinFirst: "Join a voice channel first.",
   cantJoin: (channel: VoiceBasedChannel) => `I can't join ${channel}.`,
   joined: (channel: VoiceBasedChannel) => `Joined ${channel}.`,
-  left: 'Left the voice channel.',
+  left: "Left the voice channel.",
   notInVoice: "I'm not in a voice channel.",
   nowPlaying: (track: TrackInfo) => `Now playing: ${trackName(track)}`,
   queued: (track: TrackInfo) => `Added ${trackName(track)} to the queue.`,
   // Annotated, because it refers to TEXT itself.
-  downloading: (track: TrackInfo): string => `${TEXT.nowPlaying(track)} - downloading music, will start in around 10s.`,
+  downloading: (track: TrackInfo): string =>
+    `${TEXT.nowPlaying(track)} - downloading music, will start in a few seconds.`,
   // A pasted link has no known title until it is downloaded.
-  unknownTitle: 'YouTube video',
-  notFound: (query: string) => `I couldn't find "${escapeMarkdown(query)}", or it is live or longer than an hour.`,
-  trackFailed: (track: Track) => `I couldn't play ${trackName(track)}, so I skipped it.`,
+  unknownTitle: "YouTube video",
+  notFound: (query: string) =>
+    `I couldn't find "${escapeMarkdown(query)}", or it is live or longer than an hour.`,
+  trackFailed: (track: Track) =>
+    `I couldn't play ${trackName(track)}, so I skipped it.`,
   skipped: (track: Track) => `Skipped ${trackName(track)}.`,
-  paused: 'Paused.',
-  resumed: 'Resumed.',
-  stopped: 'Stopped, and cleared the queue.',
-  nothingPlaying: 'Nothing is playing.',
-  nothingPaused: 'Nothing is paused.',
-  listeningNotice: 'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
-  listeningOn: 'I\'m listening when you speak. What you say appears in my log with your name.',
-  listeningOff: "I've stopped listening to you. This lasts until you use !listen on, or until I restart.",
+  paused: "Paused.",
+  resumed: "Resumed.",
+  stopped: "Stopped, and cleared the queue.",
+  nothingPlaying: "Nothing is playing.",
+  nothingPaused: "Nothing is paused.",
+  listeningNotice:
+    'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
+  listeningOn:
+    "I'm listening when you speak. What you say appears in my log with your name.",
+  listeningOff:
+    "I've stopped listening to you. This lasts until you use !listen on, or until I restart.",
   queue: (current: Track, upcoming: Track[]): string => {
     const lines = [TEXT.nowPlaying(current)];
     if (upcoming.length) {
       lines.push(
-        'Up next:',
-        ...upcoming.slice(0, QUEUE_PREVIEW_LENGTH).map((track, index) => `${index + 1}. ${trackName(track)}`),
+        "Up next:",
+        ...upcoming
+          .slice(0, QUEUE_PREVIEW_LENGTH)
+          .map((track, index) => `${index + 1}. ${trackName(track)}`),
       );
       if (upcoming.length > QUEUE_PREVIEW_LENGTH) {
         lines.push(`...and ${upcoming.length - QUEUE_PREVIEW_LENGTH} more`);
       }
     }
-    return lines.join('\n').slice(0, MAX_MESSAGE_LENGTH);
+    return lines.join("\n").slice(0, MAX_MESSAGE_LENGTH);
   },
-  somethingWrong: 'Something went wrong.',
+  somethingWrong: "Something went wrong.",
 };

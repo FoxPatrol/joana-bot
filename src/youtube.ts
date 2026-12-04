@@ -4,6 +4,8 @@ import { promisify } from 'node:util';
 import {
   DOWNLOAD_TIMEOUT_MS,
   EMBED_SEGMENTS,
+  FAST_CLIENT_ARGS,
+  FAST_DOWNLOAD_TIMEOUT_MS,
   SEARCH_TIMEOUT_MS,
   SHORT_LINK_HOST,
   VIDEO_FILTER,
@@ -44,15 +46,22 @@ export async function search(query: string): Promise<{ id: string; title: string
 
 /** Saves a video's audio in `folder`. Returns undefined if the video is live or too long. */
 export async function download(id: string, folder: string): Promise<Video | undefined> {
-  const { stdout } = await run(YTDLP_COMMAND, [
+  const attempt = (clientArgs: string[], timeout: number) => run(YTDLP_COMMAND, [
+    ...clientArgs,
     '--js-runtimes', 'node',
     '--no-playlist',
+    // A retry may pick another format, which must not be appended to the first one's partial file.
+    '--no-continue',
     '--format', 'bestaudio/best',
     '--match-filters', VIDEO_FILTER,
     '--output', join(folder, `${id}.%(ext)s`),
     '--print', 'after_move:%(.{title,channel,filepath})j',
     `${YOUTUBE_WATCH_URL}${id}`,
-  ], { timeout: DOWNLOAD_TIMEOUT_MS });
+  ], { timeout });
+  const { stdout } = await attempt(FAST_CLIENT_ARGS, FAST_DOWNLOAD_TIMEOUT_MS).catch((error) => {
+    console.error('Fast download failed, retrying with default clients:', error);
+    return attempt([], DOWNLOAD_TIMEOUT_MS);
+  });
   const line = stdout.trim();
   if (!line) return;
   const { title, channel, filepath } = JSON.parse(line) as { title: string; channel?: string | null; filepath: string };

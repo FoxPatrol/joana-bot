@@ -203,8 +203,8 @@ Before choosing this, build a small test to confirm that the YouTube player load
 - [x] Parse commands in both languages, with tests based on what the model wrote for computer-generated voices
 - [x] Keep spoken requests out of the song index
 - [x] Post what the bot did, without repeating what it heard or tagging anyone
-- [ ] Try the commands with real voices in a call
-- [ ] Start songs that are not saved yet faster
+- [x] Try the commands with real voices in a call
+- [x] Start songs that are not saved yet faster
 
 Pausing the music during a command was planned and dropped. It was meant for a second, slower transcription, and the single model needs none.
 
@@ -217,7 +217,9 @@ Measured on 2026-12-04 in the Docker image with v3 and computer-generated voices
 
 - "Right command" does not check the song name. English titles in a Portuguese sentence usually come out wrong: "toca Africa dos Toto" became "toca a fica dos Toto". In English sentences most were right.
 - "Joana, para" worked for one voice of four, and "Joana, para a música" for all four, so the notice suggests the longer one.
-- Transcribing a finished command took 0.3 s (median), after the 0.5 s of silence that ends it. Finding a saved song then took 0 to 2 s. A song not saved yet took about 11 s to search and download, which misses the goal below.
+- Transcribing a finished command took 0.3 s (median), after the 0.5 s of silence that ends it. Finding a saved song then took 0 to 2 s. A song not saved yet took about 11 s to search and download.
+- That is now about 3 s (1.1 s search, 1.8 s download, three songs). `yt-dlp` was waiting 4 to 6 s for an ad that YouTube attaches to its default client, `tv_samsung`. The bot now asks for the `visionos` client, which has no ad, and falls back to the defaults if that fails. The image also unpacks `yt-dlp`, which saves about 0.35 s each time it starts.
+- Playing a song while it downloads was considered and dropped. Transferring a normal song takes about 0.3 s, so it would save almost nothing. Only very long videos would gain: one of an hour took about 7 s.
 
 **Done when** "Joana, play X" starts the right song within about 3 seconds.
 

@@ -23,7 +23,9 @@ ENV IMAGE_SPEECH_MODEL=$SPEECH_MODEL
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 # Checked on every build, because YouTube changes often break older versions. Needs python3.
-ADD --chmod=755 https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp /usr/local/bin/yt-dlp
+ADD https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp /tmp/yt-dlp
+# Unpacked and precompiled, so Python does not recompile the zip on every start.
+RUN python3 -m zipfile -e /tmp/yt-dlp /opt/yt-dlp && python3 -m compileall -q /opt/yt-dlp && chmod 755 /opt/yt-dlp/__main__.py && ln -s /opt/yt-dlp/__main__.py /usr/local/bin/yt-dlp
 RUN mkdir cache && chown node:node cache
 # Watch mode writes edits as this user.
 COPY --chown=node:node src src
