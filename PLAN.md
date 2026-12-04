@@ -8,11 +8,12 @@ Prices and policies were checked on 2026-12-04.
 
 | Decision | Choice | Status |
 |---|---|---|
-| Where music comes from | Jamendo, which the bot searches and streams online, plus a local folder for songs Jamendo lacks | YouTube is not essential. Sources are recommended |
+| Where music comes from | The `music/` folder, then YouTube through `yt-dlp`, saving each song so it is fetched once | Decided. Private bot for friends only |
 | Spoken language | English to start | Decided |
 | How speech becomes text | Wake word detected on our machine, then Deepgram | Recommended, needed by phase 2 |
+| How the bot runs | Docker Compose, in development and when deployed | Decided |
 
-**The YouTube API cannot supply the audio.** It provides search and metadata, not audio streams, and YouTube's policies prohibit the workarounds. See [Music options](#music-options).
+**Using `yt-dlp` breaks YouTube's policies.** Jamendo was tried first and lacks popular songs, so the risk was accepted for a private bot. Do not offer this bot publicly. See [Music options](#music-options).
 
 ## How it works
 
@@ -25,8 +26,10 @@ flowchart LR
   S -->|text| P[Command parser]
   C[Slash commands] --> Q[Player and queue]
   P --> Q
-  Q -->|search| M[Music source]
-  M -->|file or URL| F[ffmpeg]
+  Q -->|search| M[Music folder<br/>and saved songs]
+  M -->|not found| Y[YouTube<br/>through yt-dlp]
+  Y -->|save| M
+  M -->|file| F[ffmpeg]
   F -->|Opus| V[Voice channel]
 ```
 
@@ -44,9 +47,26 @@ Slash commands call the same player functions, so the bot still works when speec
 |---|---|---|
 | Runtime | Node 22, TypeScript run with `tsx` | No build step |
 | Discord | `discord.js`, `@discordjs/voice` | The voice library includes DAVE, the end-to-end encryption Discord now requires for calls |
-| Audio | `ffmpeg`, `@discordjs/opus` | Added in phase 1 |
+| Audio | `ffmpeg`, `@discordjs/opus` | Added in phase 1. `ffmpeg` comes from the Docker image |
+| Running it | Docker Compose | One command brings the bot up or down, in development and when deployed |
 | Wake word | `sherpa-onnx-node` | Added in phase 2. Free, offline, and takes custom keywords without training |
-| Storage | None | Queues and consent last only as long as the voice session |
+| Music | `yt-dlp` | Searches YouTube and downloads the audio. Each image build fetches the latest version |
+| Storage | A Docker volume with saved songs and an `index.json` | Queues and consent stay in memory, and last only as long as the voice session |
+
+### Finding and saving songs
+
+A request is checked in this order, and stops at the first match:
+
+1. **`music/` folder:** a filename that has every word of the request, in any order.
+2. **Known request:** the index remembers which video each earlier YouTube search led to. Case, accents, punctuation and spaces are ignored, so "Poker Face" and "pokerface" are the same request.
+3. **Similar saved song:** the only saved video whose title and channel have every word, in any order, so "poker lady gaga" works. It needs at least two words. If several songs match, the bot does not guess.
+4. **YouTube search:** returns a video ID without downloading. If that video is already saved, the bot plays the saved file. Either way it remembers the request, so a misspelling costs one search, once.
+
+In steps 1 and 3, a name that says "live", "remix" or similar matches only if the request says so too.
+
+A YouTube link goes straight to its video. Live videos and videos over an hour are refused.
+
+Songs are stored as `cache/<video ID>.<extension>`, so one video is never saved twice. The volume survives rebuilds and `npm stop`. Nothing is deleted automatically: at about 4 MB a song, 1,000 songs take about 4 GB.
 
 ### Privacy
 
@@ -56,6 +76,7 @@ The bot hears people talking, so these rules are part of the design:
 - The bot subscribes only to the audio of people who opted in.
 - Consent ends when the bot leaves the channel.
 - Audio stays in memory and is dropped after processing. Audio and transcripts are never saved or logged.
+- The song index saves the text of typed `/play` requests, without who asked. Spoken requests must not be added to it, or appear in logged `yt-dlp` errors.
 - The opt-in message names the speech-to-text provider that receives the audio.
 
 Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) before inviting the bot to a server you don't run. The page blocked automated access, so its rules on voice data are not confirmed here. Local recording and privacy laws may also apply.
@@ -86,15 +107,15 @@ Streaming transcription is unnecessary because commands are short and complete b
 
 | Option | Catalog | Allowed? | Effort | Verdict |
 |---|---|---|---|---|
-| **Local folder** | Files you own | No platform terms, but you need the rights to play the music to others | Low | **Phase 1**, fills the gaps in Jamendo |
-| **[Jamendo API](https://developer.jamendo.com/v3.0/tracks)** | Independent artists, few mainstream hits | Free for non-commercial use, with credit and a link for each track. Up to 35,000 requests a month | Low | **Phase 1**, main source |
+| **Local folder** | Files you own | No platform terms, but you need the rights to play the music to others | Low | **In use**, checked first |
+| **[Jamendo API](https://developer.jamendo.com/v3.0/tracks)** | Independent artists, few mainstream hits | Free for non-commercial use, with credit and a link for each track. Up to 35,000 requests a month | Low | Tried and removed: it plays unknown covers when asked for hits |
 | Internet radio | Whatever the station plays | Depends on the station | Low | Good extra, but no song requests |
 | [SoundCloud API](https://developers.soundcloud.com/docs/api/terms-of-use) | Large, mixed | Unclear. Public streaming is allowed, but "webcasting radio" apps and multi-artist on-demand services are not | Medium | Ask SoundCloud first |
-| YouTube player in a Discord Activity | YouTube | Possibly, because it keeps YouTube's visible player | High | The route to explore if YouTube is essential |
-| YouTube audio through `yt-dlp` or Lavalink | YouTube | No | Medium, plus constant upkeep | Not recommended |
+| YouTube player in a Discord Activity | YouTube | Possibly, because it keeps YouTube's visible player | High | The route to explore if the bot ever goes public |
+| **YouTube audio through `yt-dlp`** | YouTube | No | Medium, plus constant upkeep | **In use**, main source, risk accepted for private use |
 | Spotify | Spotify | No. Its [policy](https://developer.spotify.com/policy) rules out playing one source to several listeners | n/a | Ruled out |
 
-### Why not YouTube audio?
+### Risks of YouTube audio
 
 [YouTube's developer policies](https://developers.google.com/youtube/terms/developer-policies) prohibit downloading or caching its content, separating audio from video, and playing from a hidden background player. An audio-only bot needs at least one of these.
 
@@ -104,7 +125,7 @@ Tools such as `yt-dlp` fetch the audio without the official API. Besides breakin
 - `yt-dlp` needs a [JavaScript runtime](https://github.com/yt-dlp/yt-dlp/wiki/EJS) and frequent updates.
 - Signing in [risks a ban](https://github.com/yt-dlp/yt-dlp/wiki/Extractors) of the Google account.
 
-### If YouTube becomes essential later
+### If the bot goes public
 
 A Discord Activity is a web app that opens inside the voice channel. Joana could handle the voice commands and queue, while the Activity shows YouTube's own player to each person. The trade-off is that **everyone must open the Activity to hear music**.
 
@@ -115,16 +136,17 @@ Before choosing this, build a small test to confirm that the YouTube player load
 ### Phase 0: foundation (code in place)
 - [x] Project setup, `/join` and `/leave`
 - [ ] Create the Discord application and confirm `/join` works in a real server
+- [x] Add a Dockerfile with `ffmpeg`, and a Compose setup with a development mode that restarts on edits and a deployed mode that restarts after a crash
 
 ### Phase 1: playback
-- [ ] Install `ffmpeg` and `@discordjs/opus`
-- [ ] Register a free Jamendo app and add its client ID to `.env`
-- [ ] Search the `music/` folder by filename first, then Jamendo
-- [ ] Show the artist credit and track link in each "now playing" message, as Jamendo requires
-- [ ] Add a queue for each server, with `/play`, `/pause`, `/resume`, `/skip`, `/stop` and `/queue`
-- [ ] Skip tracks that fail, and clean up when the bot is disconnected or left alone
+- [x] Install `@discordjs/opus`
+- [x] Search the `music/` folder by filename first, then YouTube
+- [x] Save each YouTube song, and find it again from loosely worded requests
+- [x] Show the channel and video link in each "now playing" message
+- [x] Add a queue for each server, with `/play`, `/pause`, `/resume`, `/skip`, `/stop` and `/queue`
+- [x] Skip tracks that fail, and clean up when the bot is disconnected or left alone
 
-**Done when** a Jamendo track and a local file play back to back and the bot recovers from a broken file.
+**Done when** a YouTube song and a local file play back to back and the bot recovers from a broken file.
 
 ### Phase 2: listening
 - [ ] Join undeafened (`selfDeaf: false`) and add `/listen on` and `/listen off`
@@ -136,18 +158,21 @@ Before choosing this, build a small test to confirm that the YouTube player load
 ### Phase 3: voice commands
 - [ ] Send triggered utterances to speech-to-text with a timeout
 - [ ] Parse commands, with tests based on real transcripts
+- [ ] Keep spoken requests out of the song index and out of logged `yt-dlp` errors
 - [ ] Pause music while a command is processed, then resume
 - [ ] Post what the bot heard and did, so mistakes are visible
 
 **Done when** "Joana, play X" starts the right song within about 3 seconds.
 
 ### Phase 4: hosting
-- [ ] Add a Dockerfile with ffmpeg, and run it on an always-on machine
+- [ ] Run the deployed Compose setup on an always-on machine
 
 ## Main risks
 
 | Risk | Response |
 |---|---|
+| YouTube changes break `yt-dlp` | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing |
+| YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account |
 | Receiving encrypted voice is unreliable. The library contains the decryption code, but we have not tested it in a live call | Test it first in phase 2, before building on it |
 | The wake word model mishears "Joana" | Try a longer phrase such as "Hey Joana", or another name |
 | Song titles are transcribed wrongly | Use keyterms, match filenames loosely, and show what was heard |

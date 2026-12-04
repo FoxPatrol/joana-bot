@@ -1,13 +1,18 @@
 import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { commands, handleCommand } from './commands.ts';
+import { TEXT } from './consts.ts';
+import { DISCORD_TOKEN } from './settings.ts';
+import { leaveIfAlone } from './voice.ts';
 
-if (!process.env.DISCORD_TOKEN) {
+if (!DISCORD_TOKEN) {
   console.error('DISCORD_TOKEN is missing. Set it in .env.');
   process.exit(1);
 }
 
 const client = new Client({
   intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+  // Track titles come from outside, so they must not ping anyone.
+  allowedMentions: { parse: [] },
 });
 
 client.once(Events.ClientReady, async (ready) => {
@@ -15,13 +20,15 @@ client.once(Events.ClientReady, async (ready) => {
   console.log(`Logged in as ${ready.user.tag}`);
 });
 
+client.on(Events.VoiceStateUpdate, ({ guild }) => leaveIfAlone(guild));
+
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || !interaction.inCachedGuild()) return;
   try {
     await handleCommand(interaction);
   } catch (error) {
     console.error(`/${interaction.commandName} failed:`, error);
-    const content = 'Something went wrong.';
+    const content = TEXT.somethingWrong;
     await (interaction.deferred
       ? interaction.editReply(content)
       : interaction.reply({ content, flags: MessageFlags.Ephemeral })
@@ -29,4 +36,4 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
-await client.login(process.env.DISCORD_TOKEN);
+await client.login(DISCORD_TOKEN);

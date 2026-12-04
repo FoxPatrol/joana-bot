@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-A Discord music bot controlled by voice, in TypeScript on Node 22. `src/index.ts` connects to Discord, and `src/commands.ts` defines and handles the slash commands. `PLAN.md` holds the design decisions, the build phases and their progress. Read it before building a new part.
+A Discord music bot controlled by voice, in TypeScript on Node 22. `src/index.ts` connects to Discord, `src/commands.ts` defines and handles the slash commands, `src/voice.ts` joins and leaves channels, `src/player.ts` holds each server's queue, and `src/music.ts` finds tracks: in `music/`, then through `src/library.ts`, which saves YouTube songs that `src/youtube.ts` fetches. The bot runs in Docker, which supplies `ffmpeg` and `yt-dlp`. `PLAN.md` holds the design decisions, the build phases and their progress. Read it before building a new part.
 
 ## Docs (the project's knowledge base)
 
@@ -40,7 +40,9 @@ At the start of every session, before your first reply, invoke the `caveman:cave
 
 ```bash
 npm ci           # install exactly what package-lock.json pins; `npm i` only to add or upgrade
-npm run dev      # run the bot, restarting on edits (needs DISCORD_TOKEN in .env)
+npm run dev      # run the bot in Docker, restarting on edits (needs DISCORD_TOKEN in .env)
+npm start        # run the bot in Docker in the background, as deployed
+npm stop         # stop and remove the bot's container
 npm run check    # type check; there is no build step
 npm test         # src/*.test.ts with node:test, no Discord connection or .env needed
 ```
@@ -67,8 +69,8 @@ Work in a `git worktree` to keep a change apart from the main checkout. The work
 Rules while a worktree runs:
 
 - Never run two bots on the same `DISCORD_TOKEN`. Both receive every command and fight over the voice connection.
-- Stop only by PID. Never `pkill` by name (`node`, `tsx`): it also kills main's bot.
-- Restart the bot after any change to `.env`.
+- Stop a bot only with `npm stop` from its own checkout. Each checkout folder is its own Compose project, so this leaves the others running.
+- Run the start command again after any change to `.env`. `docker compose restart` does not reload it.
 
 When the work is done, leave the worktree's bot running and say so.
 

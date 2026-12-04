@@ -1,0 +1,20 @@
+services:
+  bot:
+    build: .
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - ./music:/app/music:ro
+      - cache:/app/cache
+    # Only used with --watch (npm run dev).
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./src
+          target: /app/src
+        - action: rebuild
+          path: package-lock.json
+
+volumes:
+  cache:

@@ -1,23 +1,39 @@
 # joana-bot
 
-A Discord music bot controlled by voice. It can currently join and leave a voice channel. Playback and listening are planned in [PLAN.md](PLAN.md).
+A Discord music bot controlled by voice. It currently plays music through slash commands. Listening is planned in [PLAN.md](PLAN.md).
 
 ## Setup
 
-Requires Node 22.12 or newer.
+Requires Docker with Compose. The type check and tests also need Node 22.12 or newer.
 
 1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Under **Bot**, reset and copy the token. No privileged intents are needed.
 2. Invite the bot, replacing `APP_ID` with your application ID:
-   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot+applications.commands&permissions=3148800`
+   `https://discord.com/oauth2/authorize?client_id=1578399867053543537&scope=bot+applications.commands&permissions=3148800`
    (View Channels, Send Messages, Connect, Speak)
 3. Run it:
 
    ```sh
-   npm install
    cp .env.example .env   # then paste the token into .env
-   npm run dev
+   docker compose up --build --watch
    ```
 
-4. Join a voice channel and type `/join`.
+4. Join a voice channel and type `/play` with a song name.
 
-`npm run check` checks types. `npm test` runs the tests.
+Songs come from the `music/` folder first, matched by filename, then from YouTube. `/play` also takes a YouTube link. Live videos and videos over an hour are refused.
+
+Each YouTube song is saved in a Docker volume, so it is downloaded once and later requests such as "pokerface" or "poker lady gaga" find the saved copy. `docker compose down --volumes` deletes all saved songs.
+
+If YouTube songs stop working, run the start command again. It fetches the latest `yt-dlp`, the tool that reads YouTube. Using it breaks YouTube's terms, so keep this bot private.
+
+## Running
+
+| Command                              | Shortcut      | What it does                                                                 |
+| ------------------------------------ | ------------- | ---------------------------------------------------------------------------- |
+| `docker compose up --build --watch`  | `npm run dev` | Development: shows the log, restarts on edits to `src/`, and Ctrl+C stops it |
+| `docker compose up --build --detach` | `npm start`   | Deployed: runs in the background, and restarts after a crash or reboot       |
+| `docker compose down`                | `npm stop`    | Stops and removes the bot                                                    |
+| `docker compose logs --follow`       |               | Shows the log of a deployed bot                                              |
+
+Run the start command again after changing `.env`.
+
+`npm ci` installs what the checks need. `npm run check` checks types, and `npm test` runs the tests.
