@@ -6,12 +6,12 @@ Prices and policies were checked on 2026-12-04.
 
 ## Decisions
 
-| Decision | Choice | Status |
-|---|---|---|
-| Where music comes from | The `music/` folder, then YouTube through `yt-dlp`, saving each song so it is fetched once | Decided. Private bot for friends only |
-| Spoken language | English and Portuguese. The model works out which one by itself | Decided |
+| Decision                | Choice                                                                                                               | Status                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| Where music comes from  | The `music/` folder, then YouTube through `yt-dlp`, saving each song so it is fetched once                           | Decided. Private bot for friends only                      |
+| Spoken language         | English and Portuguese. The model works out which one by itself                                                      | Decided                                                    |
 | How speech becomes text | On our machine. One model, Parakeet TDT 0.6B v3, writes the log, and its text decides whether the wake word was said | Decided and in place. Commands are read from the same text |
-| How the bot runs | Docker Compose, in development and when deployed | Decided |
+| How the bot runs        | Docker Compose, in development and when deployed                                                                     | Decided                                                    |
 
 **Using `yt-dlp` breaks YouTube's policies.** Jamendo was tried first and lacks popular songs, so the risk was accepted for a private bot. Do not offer this bot publicly. See [Music options](#music-options).
 
@@ -38,30 +38,31 @@ flowchart LR
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
 4. **Parse.** Simple patterns match five commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. No LLM is needed.
 
-   | Command | English | Portuguese |
-   |---|---|---|
-   | Play | play | toca, põe, mete |
-   | Pause | pause | pausa, faz pausa |
-   | Resume | resume | continua, retoma |
-   | Skip | skip | salta, próxima, passa à frente |
-   | Stop | stop | para |
+   | Command | English | Portuguese                     |
+   | ------- | ------- | ------------------------------ |
+   | Play    | play    | toca, põe, mete                |
+   | Pause   | pause   | pausa, faz pausa               |
+   | Resume  | resume  | continua, retoma               |
+   | Skip    | skip    | salta, próxima, passa à frente |
+   | Stop    | stop    | para                           |
 
    English past tense counts too, because the model often writes "Joana paused the music".
+
 5. **Play.** Each server has one in-memory queue. ffmpeg converts the track to the format Discord expects.
 
 Slash commands call the same player functions, so the bot still works when speech recognition fails.
 
 ### Stack
 
-| Part | Choice | Why |
-|---|---|---|
-| Runtime | Node 22, TypeScript run with `tsx` | No build step |
-| Discord | `discord.js`, `@discordjs/voice` | The voice library includes DAVE, the end-to-end encryption Discord now requires for calls |
-| Audio | `ffmpeg`, `@discordjs/opus` | Added in phase 1. `ffmpeg` comes from the Docker image |
-| Running it | Docker Compose | One command brings the bot up or down, in development and when deployed |
-| Speech-to-text | `sherpa-onnx-node` | Added in phase 2. Free, offline, and can be told to expect a word such as "Joana" |
-| Music | `yt-dlp` | Searches YouTube and downloads the audio. Each image build fetches the latest version |
-| Storage | A Docker volume with saved songs and an `index.json` | Queues and opt-outs stay in memory. Queues last as long as the voice session, opt-outs until a restart |
+| Part           | Choice                                               | Why                                                                                                    |
+| -------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Runtime        | Node 22, TypeScript run with `tsx`                   | No build step                                                                                          |
+| Discord        | `discord.js`, `@discordjs/voice`                     | The voice library includes DAVE, the end-to-end encryption Discord now requires for calls              |
+| Audio          | `ffmpeg`, `@discordjs/opus`                          | Added in phase 1. `ffmpeg` comes from the Docker image                                                 |
+| Running it     | Docker Compose                                       | One command brings the bot up or down, in development and when deployed                                |
+| Speech-to-text | `sherpa-onnx-node`                                   | Added in phase 2. Free, offline, and can be told to expect a word such as "Joana"                      |
+| Music          | `yt-dlp`                                             | Searches YouTube and downloads the audio. Each image build fetches the latest version                  |
+| Storage        | A Docker volume with saved songs and an `index.json` | Queues and opt-outs stay in memory. Queues last as long as the voice session, opt-outs until a restart |
 
 ### Finding and saving songs
 
@@ -99,16 +100,16 @@ Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/art
 
 Speech is turned into text on our machine. Measured on 2026-12-04 on the development machine, an i5-12400F with 15 GB of memory, on the CPU only, using `sherpa-onnx-node`. The test was 60 short commands in computer-generated voices, so real voices will score differently. "Exact" means the whole command was spelled right. Near misses such as "Lady Goga" count as wrong, though a YouTube search may still find the song. Time is the median for one command, with two threads unless noted.
 
-| Model | Parameters | On disk | Process memory | Time | Exact | Notes |
-|---|---|---|---|---|---|---|
-| **Parakeet TDT 0.6B v3, int8** (in use) | 600M | 670 MB | about 0.9 GB | 0.3 s for 2 s of speech | Not measured | 25 European languages, including Portuguese |
-| Parakeet TDT 0.6B v2, int8 | 600M | 632 MB | 0.9 GB | 0.22 s | 34 of 60 | English only |
-| Whisper large-v3 turbo, int8 | 809M | 989 MB | 1.7 GB | 2.4 s | 36 of 60 | Too slow for the 3-second goal |
-| Whisper small.en, int8 | 244M | 359 MB | 0.9 GB | 1.2 s | 32 of 60 | |
-| Nemotron streaming 0.6B, int8 | 600M | 632 MB | 1.5 GB | 0.9 s | 30 of 60 | Gives text while the person talks, but costs about 1.7 cores for each speaker |
-| Moonshine base, quantized | 61M | 135 MB | 0.3 GB | 0.10 s, one thread | 27 of 60 | |
-| Parakeet 110M, int8 | 110M | 131 MB | 0.3 GB | 0.08 s, one thread | 24 of 60 | Used first. English only |
-| Qwen3-ASR 0.6B, int8 | 600M | 939 MB | 1.6 GB | 0.95 s | 22 of 60 | Sometimes answers in Chinese |
+| Model                                   | Parameters | On disk | Process memory | Time                    | Exact        | Notes                                                                         |
+| --------------------------------------- | ---------- | ------- | -------------- | ----------------------- | ------------ | ----------------------------------------------------------------------------- |
+| **Parakeet TDT 0.6B v3, int8** (in use) | 600M       | 670 MB  | about 0.9 GB   | 0.3 s for 2 s of speech | Not measured | 25 European languages, including Portuguese                                   |
+| Parakeet TDT 0.6B v2, int8              | 600M       | 632 MB  | 0.9 GB         | 0.22 s                  | 34 of 60     | English only                                                                  |
+| Whisper large-v3 turbo, int8            | 809M       | 989 MB  | 1.7 GB         | 2.4 s                   | 36 of 60     | Too slow for the 3-second goal                                                |
+| Whisper small.en, int8                  | 244M       | 359 MB  | 0.9 GB         | 1.2 s                   | 32 of 60     |                                                                               |
+| Nemotron streaming 0.6B, int8           | 600M       | 632 MB  | 1.5 GB         | 0.9 s                   | 30 of 60     | Gives text while the person talks, but costs about 1.7 cores for each speaker |
+| Moonshine base, quantized               | 61M        | 135 MB  | 0.3 GB         | 0.10 s, one thread      | 27 of 60     |                                                                               |
+| Parakeet 110M, int8                     | 110M       | 131 MB  | 0.3 GB         | 0.08 s, one thread      | 24 of 60     | Used first. English only                                                      |
+| Qwen3-ASR 0.6B, int8                    | 600M       | 939 MB  | 1.6 GB         | 0.95 s                  | 22 of 60     | Sometimes answers in Chinese                                                  |
 
 The log transcribes a person's utterance again after each half second. With v3 and two threads, that takes 0.16 s for one second of speech, 0.6 s for five and 1.1 s for ten. On long speech the log therefore updates less often than every half second, and one speaker keeps up to two cores busy.
 
@@ -120,12 +121,12 @@ The speech-to-text model is told to expect "Joana", which it would otherwise wri
 
 Measured on 2026-12-04 with v3 and computer-generated voices: in each language, 60 phrases that contain the name and 60 with similar sounds such as "Giovana", "João", "Johanna" and "show Anna". Portuguese used two Brazilian voices and one European, English used six voices that say "Jo-anna". Real voices in a call will score differently, and ordinary conversation was not tested.
 
-| Score | Found, Portuguese | Found, English | False, Portuguese | False, English |
-|---|---|---|---|---|
-| 2 | 54 of 60 | 6 of 60 | 0 of 60 | 2 of 60 |
-| 3 | 55 of 60 | 33 of 60 | 0 of 60 | 5 of 60 |
-| **4** (in use) | 57 of 60 | 46 of 60 | 1 of 60 | 8 of 60 |
-| 5 | 59 of 60 | 56 of 60 | 6 of 60 | 15 of 60 |
+| Score          | Found, Portuguese | Found, English | False, Portuguese | False, English |
+| -------------- | ----------------- | -------------- | ----------------- | -------------- |
+| 2              | 54 of 60          | 6 of 60        | 0 of 60           | 2 of 60        |
+| 3              | 55 of 60          | 33 of 60       | 0 of 60           | 5 of 60        |
+| **4** (in use) | 57 of 60          | 46 of 60       | 1 of 60           | 8 of 60        |
+| 5              | 59 of 60          | 56 of 60       | 6 of 60           | 15 of 60       |
 
 On the same phrases, the 110M model used before found 56 in Portuguese and 57 in English, with 16 and 18 false. Very short commands such as "Joana, pausa" are sometimes taken for another language.
 
@@ -137,15 +138,15 @@ Alternatives considered:
 
 ## Music options
 
-| Option | Catalog | Allowed? | Effort | Verdict |
-|---|---|---|---|---|
-| **Local folder** | Files you own | No platform terms, but you need the rights to play the music to others | Low | **In use**, checked first |
-| **[Jamendo API](https://developer.jamendo.com/v3.0/tracks)** | Independent artists, few mainstream hits | Free for non-commercial use, with credit and a link for each track. Up to 35,000 requests a month | Low | Tried and removed: it plays unknown covers when asked for hits |
-| Internet radio | Whatever the station plays | Depends on the station | Low | Good extra, but no song requests |
-| [SoundCloud API](https://developers.soundcloud.com/docs/api/terms-of-use) | Large, mixed | Unclear. Public streaming is allowed, but "webcasting radio" apps and multi-artist on-demand services are not | Medium | Ask SoundCloud first |
-| YouTube player in a Discord Activity | YouTube | Possibly, because it keeps YouTube's visible player | High | The route to explore if the bot ever goes public |
-| **YouTube audio through `yt-dlp`** | YouTube | No | Medium, plus constant upkeep | **In use**, main source, risk accepted for private use |
-| Spotify | Spotify | No. Its [policy](https://developer.spotify.com/policy) rules out playing one source to several listeners | n/a | Ruled out |
+| Option                                                                    | Catalog                                  | Allowed?                                                                                                      | Effort                       | Verdict                                                        |
+| ------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------------------------------------------------------------- |
+| **Local folder**                                                          | Files you own                            | No platform terms, but you need the rights to play the music to others                                        | Low                          | **In use**, checked first                                      |
+| **[Jamendo API](https://developer.jamendo.com/v3.0/tracks)**              | Independent artists, few mainstream hits | Free for non-commercial use, with credit and a link for each track. Up to 35,000 requests a month             | Low                          | Tried and removed: it plays unknown covers when asked for hits |
+| Internet radio                                                            | Whatever the station plays               | Depends on the station                                                                                        | Low                          | Good extra, but no song requests                               |
+| [SoundCloud API](https://developers.soundcloud.com/docs/api/terms-of-use) | Large, mixed                             | Unclear. Public streaming is allowed, but "webcasting radio" apps and multi-artist on-demand services are not | Medium                       | Ask SoundCloud first                                           |
+| YouTube player in a Discord Activity                                      | YouTube                                  | Possibly, because it keeps YouTube's visible player                                                           | High                         | The route to explore if the bot ever goes public               |
+| **YouTube audio through `yt-dlp`**                                        | YouTube                                  | No                                                                                                            | Medium, plus constant upkeep | **In use**, main source, risk accepted for private use         |
+| Spotify                                                                   | Spotify                                  | No. Its [policy](https://developer.spotify.com/policy) rules out playing one source to several listeners      | n/a                          | Ruled out                                                      |
 
 ### Risks of YouTube audio
 
@@ -166,11 +167,13 @@ Before choosing this, build a small test to confirm that the YouTube player load
 ## Build plan
 
 ### Phase 0: foundation (code in place)
+
 - [x] Project setup, `/join` and `/leave`
 - [ ] Create the Discord application and confirm `/join` works in a real server
 - [x] Add a Dockerfile with `ffmpeg`, and a Compose setup with a development mode that restarts on edits and a deployed mode that restarts after a crash
 
 ### Phase 1: playback
+
 - [x] Install `@discordjs/opus`
 - [x] Search the `music/` folder by filename first, then YouTube
 - [x] Save each YouTube song, and find it again from loosely worded requests
@@ -181,6 +184,7 @@ Before choosing this, build a small test to confirm that the YouTube player load
 **Done when** a YouTube song and a local file play back to back and the bot recovers from a broken file.
 
 ### Phase 2: listening
+
 - [x] Join undeafened (`selfDeaf: false`) and add `/listen on` and `/listen off`
 - [x] Convert each speaker's audio to 16 kHz mono and detect the wake word
 - [x] Post a message each time the bot hears its name, so tests can be counted
@@ -191,6 +195,7 @@ Before choosing this, build a small test to confirm that the YouTube player load
 **Done when** at least 18 of 20 commands trigger it, with no more than one false trigger in 30 minutes.
 
 ### Phase 3: voice commands
+
 - [x] Use a model good enough for commands, in English and Portuguese
 - [x] Parse commands in both languages, with tests based on what the model wrote for computer-generated voices
 - [x] Keep spoken requests out of the song index
@@ -202,10 +207,10 @@ Pausing the music during a command was planned and dropped. It was meant for a s
 
 Measured on 2026-12-04 in the Docker image with v3 and computer-generated voices, on the same clips the patterns were written from. Real voices will score differently.
 
-| Language | Commands | Woke the bot | Right command |
-|---|---|---|---|
-| English | 70 | 60 | 59 |
-| Portuguese, two European and two Brazilian voices | 80 | 75 | 64 |
+| Language                                          | Commands | Woke the bot | Right command |
+| ------------------------------------------------- | -------- | ------------ | ------------- |
+| English                                           | 70       | 60           | 59            |
+| Portuguese, two European and two Brazilian voices | 80       | 75           | 64            |
 
 - "Right command" does not check the song name. English titles in a Portuguese sentence usually come out wrong: "toca Africa dos Toto" became "toca a fica dos Toto". In English sentences most were right.
 - "Joana, para" worked for one voice of four, and "Joana, para a música" for all four, so the notice suggests the longer one.
@@ -214,17 +219,104 @@ Measured on 2026-12-04 in the Docker image with v3 and computer-generated voices
 **Done when** "Joana, play X" starts the right song within about 3 seconds.
 
 ### Phase 4: hosting
+
 - [ ] Run the deployed Compose setup on an always-on machine
+
+### Phase 5: run on WSL and on Windows with the GPU (proposed)
+
+**Goal:** the same command starts the bot on both platforms, and picks the right setup by itself.
+
+| Started from | Bot | Speech model |
+|---|---|---|
+| WSL or Linux | Docker | In the container, on the CPU, as now |
+| Windows | Docker | A small Node server on Windows, on the GPU through Vulkan. If the GPU cannot be used, in the container on the CPU |
+
+| Command | WSL or Linux | Windows |
+|---|---|---|
+| `npm run dev` | Same as now | Also starts the speech server, and Ctrl+C stops both |
+| `npm start` | Same as now | Also starts the speech server in the background |
+| `npm stop` | Same as now | Also stops the speech server |
+
+**Why the model runs outside Docker on Windows:** a container cannot use this PC's AMD RX 6750 XT. Mesa's Vulkan-on-Direct3D driver loads there, then fails with `CreateDevice failed`, and AMD's ROCm does not list the card for WSL or Windows.
+
+```mermaid
+flowchart LR
+  N[npm run dev] --> Q{Windows?}
+  Q -->|no| C[Bot in Docker<br/>model on the CPU]
+  Q -->|yes| S[Speech server on Windows<br/>model on the GPU]
+  S -->|ready| W[Bot in Docker<br/>SPEECH_URL set]
+  S -->|no usable GPU| C
+  W <-->|samples and text,<br/>this PC only| S
+```
+
+**Builds on the `models` branch** (worktree `joana-bot-models`, not committed yet). It adds `SPEECH_MODEL`, one file for each model in `src/models/`, Voxtral through the `transcribe-cpp` package, and a benchmark. Finish and merge it first.
+
+Checked on this PC on 2026-12-04:
+
+- `transcribe-cpp` 0.5.2 installs on Windows with npm, without compiling, and lists the Radeon card as a Vulkan device. It takes samples from memory, so no audio is written to disk. CrispASR was considered and dropped, because its server writes each utterance to a temporary file.
+- A container reaches a server that listens only on Windows' `127.0.0.1`, through `host.docker.internal`. Other devices cannot connect, and no firewall rule is needed.
+- Compose passes `SPEECH_URL` from the shell to the container, and leaves it empty when it is not set.
+- WSL and Windows use the same Docker engine. With the same folder name, `joana-bot`, both are the same Compose project: they share the saved songs, and starting one replaces the other's bot, so two bots never share the token.
+
+#### Step 1: measure Voxtral on the GPU
+- [ ] Run the benchmark clips on Windows with Voxtral on Vulkan, and compare with Parakeet on the CPU using the rules in `docs/speech-models.md`
+- [ ] If Voxtral fails the pass marks, try Parakeet v3 on the GPU through the same package before going on
+
+#### Step 2: the speech server and its client
+- [ ] `src/speech-server.ts`: loads the model with the existing `loadTranscriber()` and listens on `127.0.0.1`. `POST /` takes raw 16 kHz samples and returns the text. `GET /` answers once the model is loaded. It refuses bodies over 10 seconds of audio, and logs neither audio nor text
+- [ ] `src/models/voxtral.ts`: take the backend from a setting, `cpu` by default. The speech server uses `vulkan`, which fails if there is no such device instead of quietly using the CPU
+- [ ] `src/transcribe.ts`: when `SPEECH_URL` is set, send the samples there instead of loading a model. Give each request a timeout, because `LiveTranscript` waits for one answer before asking again
+- [ ] `compose.yaml`: pass `SPEECH_URL: ${SPEECH_URL:-}` to the bot
+- [ ] Tests with a fake model: samples arrive unchanged and the text comes back, a body that is too long is refused, and an error or timeout rejects
+
+The bot cannot tell the platforms apart itself, because it sees Linux in both. `SPEECH_URL` is how the launcher tells it.
+
+#### Step 3: one command on both
+- [ ] `run.js`, called by `npm run dev`, `npm start` and `npm stop`. Plain JavaScript without packages, so it works before `npm ci`
+- [ ] Not on Windows (`process.platform`): run the same `docker compose` command as now
+- [ ] On Windows, `dev` and `start`:
+  1. run `npm ci --omit=dev` if packages are missing or older than `package-lock.json`
+  2. download the model (2.8 GB, once) to `%LOCALAPPDATA%\joana-bot` and check its SHA-256. Download to a temporary name, so an interrupted download is never used
+  3. start the speech server, or use the one already running
+  4. wait until it answers, then run `docker compose` with `SPEECH_URL=http://host.docker.internal:<port>`
+  5. if it exits or takes over a minute, say why and run `docker compose` without `SPEECH_URL`
+- [ ] On Windows, `stop`: run `docker compose down`, then stop the speech server if this checkout started it. Check that the saved process ID still belongs to it, because Windows reuses them
+- [ ] Print one line saying which setup is in use, such as `Speech: GPU (AMD Radeon RX 6750 XT)` or `Speech: CPU, in the container`
+- [ ] Test the choice of setup: Linux, Windows with a working server, and Windows with a failing one
+
+#### Step 4: check both for real
+
+| Check | WSL | Windows |
+|---|---|---|
+| A fresh clone with `.env` starts with `npm run dev` | [ ] | [ ] |
+| The printed line names the right setup | [ ] | [ ] |
+| "Joana, play X" works in a call | [ ] | [ ] |
+| An edit in `src/` restarts the bot | [ ] | [ ] |
+| Ctrl+C and `npm stop` leave nothing running | [ ] | [ ] |
+| With the speech server made to fail at start, the bot runs on the CPU | n/a | [ ] |
+| With the speech server killed during a call, music and slash commands keep working | n/a | [ ] |
+| Two people talking at once, while a game uses the GPU | n/a | [ ] |
+
+- [ ] Update `README.md`, `CLAUDE.md`, `docs/speech-models.md` and the decisions at the top of this file
+
+**Windows setup:** install Docker Desktop, Git, Node 22.12 or newer and the Visual C++ 2015-2022 Redistributable (14.40 or newer). Clone to a Windows folder named `joana-bot`, fill in `.env`, copy `music/` over, and run `npm run dev`. Opening the WSL folder from Windows is not supported, because `node_modules` holds packages for one platform.
+
+**Done when** every box in the table is checked.
+
+**Left out:**
+- Restarting the speech server after a crash or a reboot. Until `npm start` runs again, voice commands fail with an error in the log, and the rest works. For reboots, Task Scheduler can run `npm start` at sign-in.
+- Switching to the CPU in the middle of a call, which would keep a second model loaded.
+- Using the GPU when started from WSL.
 
 ## Main risks
 
-| Risk | Response |
-|---|---|
-| YouTube changes break `yt-dlp` | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing |
-| YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account |
-| The model mishears "Joana" | Adjust `WAKE_WORD_SCORE`, or try another name |
-| Song titles are transcribed wrongly | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
-| Music from someone's speakers triggers the bot | Recommend headphones, and require the wake word for every command |
+| Risk                                                         | Response                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| YouTube changes break `yt-dlp`                               | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing              |
+| YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account                   |
+| The model mishears "Joana"                                   | Adjust `WAKE_WORD_SCORE`, or try another name                                                     |
+| Song titles are transcribed wrongly                          | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
+| Music from someone's speakers triggers the bot               | Recommend headphones, and require the wake word for every command                                 |
 
 ## Left out for now
 
