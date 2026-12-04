@@ -6,6 +6,7 @@ covers:
   - src/transcribe.ts
   - src/sherpa-onnx-node.d.ts
   - bench/*.ts
+  - bench/voice/record.sh
   - Dockerfile
 ---
 
@@ -70,10 +71,15 @@ A new model becomes the default only when it passes all of these.
 |---|---|---|
 | Commands that start with "Joana" | 3 English, 2 Portuguese | Computer-generated: a different voice for each clip. English covers play, pause and resume, Portuguese covers play and skip. No clip says stop |
 | Traps that sound like "Joana" | 1 for each language | Two of the same voices |
+| Real voice | 20 commands, English, Portuguese and mixed | One person, in `bench/voice`. Counted only in "Right command, real voice" and in the totals for speed and CPU |
 
 - **Response** plays a command in real time through `LiveTranscript`, and counts from the last sound to the final text. It includes the 0.5 s of silence that ends an utterance.
 - **Word errors** are the share of words added, dropped or changed. Case, accents and punctuation do not count.
 - **Right song name** needs every word of the name to be exact. A near miss may still find the song on YouTube.
+
+### Record your own voice
+
+`bench/voice/record.sh` records you saying each line of `bench/voice/lines.txt`, from the default microphone through PulseAudio (WSL provides it). It saves `01.wav`, `02.wav` and so on beside the script, numbered by line, so add new lines at the end. The recordings are committed as test files. The benchmark reads every line, so record a new line before running it.
 
 ## Key files
 
@@ -82,21 +88,25 @@ A new model becomes the default only when it passes all of these.
 | `src/transcribe.ts::loadTranscriber` | Loads the model named by `SPEECH_MODEL`, once |
 | `src/transcribe.ts::MODELS` | The list of models |
 | `src/transcribe.ts::LiveTranscript` | Decides when an utterance is transcribed |
-| `src/models/<name>.ts::load` | One model: its library, options and wake word hint |
+| `src/models/<name>.ts::load` | One model: its library, options and the words it is told to expect |
 | `Dockerfile` | One `model-<name>` stage for each model, and the default |
 | `bench/run.ts` | The benchmark |
 | `bench/clips/clips.json` | What is said in each clip |
+| `bench/voice/record.sh` | Records your own voice for tests |
 
 ## Invariants and contracts
 
 - A `Transcribe` must cope with calls that overlap, because each speaker has their own `LiveTranscript`. Parakeet runs them at the same time. Voxtral's library puts them in a queue.
-- The wake word hint belongs to the model's own file. The rest of the bot only looks for "joana" in the text.
+- The hints, which are the words a model is told to expect, belong to the model's own file. The rest of the bot only looks for "joana" in the text.
 - `bench/clips` holds only computer-generated voices. Never add recordings of people from a call. See "Privacy" in `PLAN.md`.
+- `bench/voice` holds only recordings that the person speaking made on purpose and agreed to have in the repo.
 
 ## Gotchas
 
-- **Limitation:** seven clips catch a model that is slow or clearly worse, but not small differences in accuracy. With so few commands, "95% under" is simply the slowest one, and the song name is checked on one clip for each language. Ordinary sentences and "stop" are not tested. Trying real voices in a call matters more.
+- **Limitation:** the seven computer-generated clips catch a model that is slow or clearly worse, but not small differences in accuracy. With so few commands, "95% under" is simply the slowest one, and the song name is checked on one clip for each language. The real voice is one person, and the silence setting and command patterns were chosen on those same clips, so 20 of 20 does not promise the same for others. Ordinary sentences are not tested. Trying real voices in a call matters more.
 - **Trap:** the results saved on 2026-12-04 used 260 clips. Do not compare them with a run on the seven clips, although the benchmark prints them side by side. Measure each model again first.
+- **Limitation:** Parakeet often writes only "Joana.", or nothing, when a Portuguese command has an English title. It depends on the silence around the speech, so `src/models/parakeet.ts` adds 0.3 s before and after. Noise can still bring it back.
+- **Limitation:** Parakeet writes "põe" and "mete" before an English title as "point" and "met". `PLAY_PATTERN` accepts both, so "Joana met a friend" searches for a song called "a friend".
 - **Limitation:** Voxtral is available but not usable as it is. It takes about 5 s for each command on our CPU, and never wakes the bot in English, because it writes "Joanna" or "Jonah". See the [report](../bench/results/2026-12-04-parakeet-voxtral.md).
 - **Limitation:** Voxtral returns no text for very quiet audio. Making it louder first fixed this in three clips of three.
 - **Limitation:** changing `SPEECH_MODEL` needs a rebuild, since the image holds one model. `docker compose restart` is not enough.
@@ -109,6 +119,8 @@ A new model becomes the default only when it passes all of these.
 - 2026-12-04: one image holds one model, because Voxtral alone is 2.8 GB. Rejected: every model in one image, switched at start.
 - 2026-12-04: the benchmark has seven clips, because 260 was too many, and some sounded wrong or could not be understood. Rejected: the full set, which measured accuracy better.
 - 2026-12-04: the clips are stored in the repo, so later models are measured on exactly the same sound. Rejected: generating them again, which gives different audio each time.
+- 2026-12-04: Parakeet gets 0.3 s of silence before and after each utterance. With the hint below and the new spellings in `PLAY_PATTERN`, right commands on the 20 clips in `bench/voice` went from 14 to 20, and the response got 0.08 s slower. Between 0.2 and 0.5 s made little difference on changed copies of the clips (cut shorter, louder, quieter, noisy). On the originals, 0.3 s got all 20 right, and 0.25 s and 0.4 s did not. Rejected: fine-tuning, because 20 clips of one voice are too few and training needs an NVIDIA card.
+- 2026-12-04: Parakeet is told to expect "toca" as well as "Joana". Before the silence was added, this took right commands in `bench/voice` from 14 to 16. This was measured with a one-time script that is not in the repo. Rejected: also hinting "põe" and "mete", making the sound louder, and a penalty for writing nothing (`blankPenalty`), because none was clearly better.
 
 ## Related
 

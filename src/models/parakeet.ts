@@ -7,13 +7,16 @@ import {
   PARAKEET_DECODING,
   PARAKEET_ENCODER_FILE,
   PARAKEET_FEATURE_DIM,
+  PARAKEET_HINT_SCORE,
+  PARAKEET_HINT_TOKENS,
   PARAKEET_JOINER_FILE,
+  PARAKEET_MISSPELLED_NAME,
+  PARAKEET_NAME,
+  PARAKEET_PADDING_SAMPLES,
   PARAKEET_PROVIDER,
   PARAKEET_THREADS,
   PARAKEET_TOKENS_FILE,
   PARAKEET_TYPE,
-  PARAKEET_WAKE_SCORE,
-  PARAKEET_WAKE_TOKENS,
 } from './consts.ts';
 
 export async function load(): Promise<Transcribe> {
@@ -31,12 +34,15 @@ export async function load(): Promise<Transcribe> {
       provider: PARAKEET_PROVIDER,
     },
     decodingMethod: PARAKEET_DECODING,
-    hotwordsScore: PARAKEET_WAKE_SCORE,
+    hotwordsScore: PARAKEET_HINT_SCORE,
   });
 
   return async (samples) => {
-    const stream = recognizer.createStream(PARAKEET_WAKE_TOKENS);
-    stream.acceptWaveform({ samples, sampleRate: SPEECH_SAMPLE_RATE });
-    return (await recognizer.decodeAsync(stream)).text.trim();
+    const stream = recognizer.createStream(PARAKEET_HINT_TOKENS);
+    const padded = new Float32Array(samples.length + 2 * PARAKEET_PADDING_SAMPLES);
+    padded.set(samples, PARAKEET_PADDING_SAMPLES);
+    stream.acceptWaveform({ samples: padded, sampleRate: SPEECH_SAMPLE_RATE });
+    const { text } = await recognizer.decodeAsync(stream);
+    return text.trim().replace(PARAKEET_MISSPELLED_NAME, PARAKEET_NAME);
   };
 }

@@ -120,9 +120,9 @@ Hosted services such as Deepgram were considered first and ruled out, because th
 
 ### Wake word
 
-The speech-to-text model is told to expect "Joana", which it would otherwise write as "Jonah" or "Donna" in English. `PARAKEET_WAKE_SCORE` in `src/models/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
+The speech-to-text model is told to expect "Joana", which it would otherwise write as "Jonah" or "Donna" in English. `PARAKEET_HINT_SCORE` in `src/models/consts.ts` sets how strongly. It is also told to expect "toca", see `docs/speech-models.md`. Only the final text of an utterance counts, because the half-second guesses are often wrong.
 
-Measured on 2026-12-04 with v3 and computer-generated voices: in each language, 60 phrases that contain the name and 60 with similar sounds such as "Giovana", "João", "Johanna" and "show Anna". Portuguese used two Brazilian voices and one European, English used six voices that say "Jo-anna". Real voices in a call will score differently, and ordinary conversation was not tested.
+Measured on 2026-12-04 with v3 and computer-generated voices: in each language, 60 phrases that contain the name and 60 with similar sounds such as "Giovana", "João", "Johanna" and "show Anna". Portuguese used two Brazilian voices and one European, English used six voices that say "Jo-anna". Real voices in a call will score differently, and ordinary conversation was not tested. The model was told to expect only the name then, not "toca".
 
 | Score          | Found, Portuguese | Found, English | False, Portuguese | False, English |
 | -------------- | ----------------- | -------------- | ----------------- | -------------- |
@@ -317,7 +317,7 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | YouTube changes break `yt-dlp`                               | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing              |
 | YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account                   |
-| The model mishears "Joana"                                   | Adjust `PARAKEET_WAKE_SCORE`, or try another name                                                 |
+| The model mishears "Joana"                                   | Adjust `PARAKEET_HINT_SCORE`, or try another name                                                 |
 | Song titles are transcribed wrongly                          | Match filenames loosely, and show what was heard. Say English titles with "play", or type `/play` |
 | Music from someone's speakers triggers the bot               | Recommend headphones, and require the wake word for every command                                 |
 

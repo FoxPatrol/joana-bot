@@ -1,0 +1,20 @@
+Joana, toca The Winner Takes It All
+Joana, toca Bohemian Rhapsody
+Joana, toca Billie Jean
+Joana, toca Garota de Ipanema
+Joana, põe Wonderwall
+Joana, mete Dancing Queen
+Joana, play The Winner Takes It All
+Joana, pausa
+Joana, continua
+Joana, próxima
+Joana, para a música
+Joana, play Bohemian Rhapsody
+Joana, play Billie Jean
+Joana, play Wonderwall
+Joana, play Dancing Queen
+Joana, play Garota de Ipanema
+Joana, pause
+Joana, resume
+Joana, skip
+Joana, stop

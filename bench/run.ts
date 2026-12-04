@@ -19,6 +19,10 @@ import {
   RESULT_EXTENSION,
   RESULTS_FOLDER,
   TRAP_SET,
+  VOICE_FOLDER,
+  VOICE_LANGUAGE,
+  VOICE_LINES_FILE,
+  VOICE_SET,
 } from './consts.ts';
 import { percentile, wordErrors } from './score.ts';
 
@@ -38,7 +42,11 @@ interface Heard extends Clip {
 const name = process.argv[2];
 if (!name) throw new Error('Name the result: npm run bench -- <name>');
 
-const clips = (JSON.parse(readFileSync(join(CLIPS_FOLDER, CLIPS_FILE), 'utf8')) as Clip[]).map((clip) => {
+const generated = JSON.parse(readFileSync(join(CLIPS_FOLDER, CLIPS_FILE), 'utf8')) as Clip[];
+const voice: Clip[] = readFileSync(join(CLIPS_FOLDER, VOICE_FOLDER, VOICE_LINES_FILE), 'utf8').trim().split('\n').map((text, index) => (
+  { file: join(VOICE_FOLDER, `${String(index + 1).padStart(2, '0')}.wav`), lang: VOICE_LANGUAGE, set: VOICE_SET, text }
+));
+const clips = [...generated, ...voice].map((clip) => {
   const pcm = execFileSync('ffmpeg', [
     '-v', 'error', '-i', join(CLIPS_FOLDER, clip.file), '-ac', '1', '-ar', String(SPEECH_SAMPLE_RATE), '-f', 'f32le', '-',
   ], { maxBuffer: Infinity });
@@ -116,13 +124,15 @@ const metrics: Record<string, string> = {
   'Load time': seconds(loadMs),
   'Model on disk': gigabytes(total(readdirSync(SPEECH_MODEL_FOLDER).map((file) => statSync(join(SPEECH_MODEL_FOLDER, file)).size))),
 };
+const rightCommand = (clip: Heard) => parseCommand(clip.heard)?.name === parseCommand(clip.text)?.name;
+metrics['Right command, real voice'] = count(heard.filter(({ set }) => set === VOICE_SET), rightCommand);
 for (const lang of LANGUAGES) {
   const of = (set: string) => heard.filter((clip) => clip.set === set && clip.lang === lang);
   const commands = of(COMMAND_SET);
   metrics[`Word errors, commands, ${lang}`] = errorRate(commands);
   metrics[`Name heard, ${lang}`] = count(commands, woke);
   metrics[`False wakes, ${lang}`] = count(of(TRAP_SET), woke);
-  metrics[`Right command, ${lang}`] = count(commands, (clip) => parseCommand(clip.heard)?.name === parseCommand(clip.text)?.name);
+  metrics[`Right command, ${lang}`] = count(commands, rightCommand);
   metrics[`Right song name, ${lang}`] = count(commands.filter(({ text }) => song(text)), (clip) => song(clip.heard) === song(clip.text));
 }
 
@@ -138,5 +148,5 @@ const results = readdirSync(RESULTS_FOLDER).filter((file) => file.endsWith(RESUL
 console.log(`| | ${results.map((result) => result.name).join(' | ')} |`);
 console.log(`|---|${'---|'.repeat(results.length)}`);
 for (const metric of Object.keys(metrics)) {
-  console.log(`| ${metric} | ${results.map((result) => result.metrics[metric]).join(' | ')} |`);
+  console.log(`| ${metric} | ${results.map((result) => result.metrics[metric] ?? '-').join(' | ')} |`);
 }

@@ -67,7 +67,8 @@ export const LISTEN_OFF = 'off';
 
 // The model often puts an English command in the past tense: "Joana paused the music."
 const CALL = String.raw`\bjoana[^\p{L}\p{N}]+(?:(?:(?:can|could|would|will) you|podes?)\s+)?(?:(?:please|por favor)[,\s]+)?`;
-export const PLAY_PATTERN = new RegExp(String.raw`${CALL}(?:play(?:ed|s)?|tocar?|põe|mete)[,\s]+(?:a música\s+)?(.+?)(?:[,\s]+(?:please|por favor))?[^\p{L}\p{N}]*$`, 'iu');
+// Before an English title it also writes "toca" as "toka" or "talka", "põe" as "poin" or "point", and "mete" as "met" or "matt".
+export const PLAY_PATTERN = new RegExp(String.raw`${CALL}(?:play(?:ed|s)?|tocar?|toka|talka|põe|point?|mete?|matt)[,\s]+(?:a música\s+)?(.+?)(?:[,\s]+(?:please|por favor))?[^\p{L}\p{N}]*$`, 'iu');
 // Only filler may follow, so "Joana stopped by yesterday" is not a command.
 const FILLER = 'the|this|that|it|song|track|music|playing|please|a|esta|essa|música|de|tocar|por favor';
 const control = (verbs: string) => new RegExp(String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`, 'iu');

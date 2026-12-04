@@ -82,4 +82,4 @@ When user says to commit and push / to ship it, create summary of changes and co
 - No user-facing text inline: bot replies and command descriptions come from a const object in the folder's `consts.ts` (templates as functions). Tests keep literal expected text.
 - Constants, environment values and shared types go in `consts.ts`, `settings.ts` and `types.ts`. The implementer agent's file has the details.
 - Relative imports end in `.ts`, because `tsx` runs the source directly.
-- Never save or log audio. Transcripts go only to the container's log. The one exception is a recognized command, which is posted in the text channel and searched on YouTube. Never listen to people who opted out. See "Privacy" in `PLAN.md`.
+- Never save or log audio from a call. The clips in `bench/voice` are allowed, because the speaker recorded them on purpose and agreed to have them in the repo. Transcripts go only to the container's log. The one exception for transcripts is a recognized command, which is posted in the text channel and searched on YouTube. Never listen to people who opted out. See "Privacy" in `PLAN.md`.

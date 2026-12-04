@@ -9,8 +9,8 @@ import {
   STOP_COMMAND,
 } from './consts.ts';
 
-// The texts are what the v3 model wrote for computer-generated voices, except the undefined rows
-// and "Don't Stop.", which were written by hand.
+// The texts are what the v3 model wrote for computer-generated voices, except where noted, and
+// the undefined rows and "Don't Stop.", which were written by hand.
 const PLAY_AFRICA_TEXT = 'Joana play Africa by Toto';
 const PLAY_AFRICA_QUERY = 'Africa by Toto';
 const PLAY_BOHEMIAN_TEXT = 'Joana, can you play Bohemian Rhapsody?';
@@ -27,6 +27,16 @@ const PLAY_EPISODE_TEXT = 'Joana, podes tocar uma episódia.';
 const PLAY_EPISODE_QUERY = 'uma episódia';
 const PLAY_UNDERWAL_TEXT = 'Joana, põe um underwal.';
 const PLAY_UNDERWAL_QUERY = 'um underwal';
+// Written for a real voice that said "toca", "põe" and "mete".
+const PLAY_TALKA_TEXT = 'Joana, talka the winner takes it all.';
+const PLAY_TOKA_TEXT = 'Uh Joana Toka the winner takes it all.';
+const PLAY_WINNER_QUERY = 'the winner takes it all';
+const PLAY_POINT_TEXT = 'Joana Point Wonderwall';
+const PLAY_POIN_TEXT = 'Joana Poin Wonderwall';
+const PLAY_MET_TEXT = 'Joana met dancing queen.';
+const PLAY_MATT_TEXT = 'Joana Matt Dancing Queen.';
+const PLAY_DANCING_QUERY = 'dancing queen';
+const PLAY_DANCING_CAPITALS_QUERY = 'Dancing Queen';
 // The song name "Don't Stop" contains the stop command.
 const PLAY_DONT_STOP_TEXT = "Joana, play Don't Stop.";
 const PLAY_DONT_STOP_QUERY = "Don't Stop";
@@ -60,7 +70,13 @@ const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
   { text: PLAY_LIGIANE_TEXT, command: { name: PLAY_COMMAND, query: PLAY_LIGIANE_QUERY } },
   { text: PLAY_EPISODE_TEXT, command: { name: PLAY_COMMAND, query: PLAY_EPISODE_QUERY } },
   { text: PLAY_UNDERWAL_TEXT, command: { name: PLAY_COMMAND, query: PLAY_UNDERWAL_QUERY } },
-  { text: PLAY_DONT_STOP_TEXT, command: { name: PLAY_COMMAND, query: PLAY_DONT_STOP_QUERY } },
+  { text: PLAY_TALKA_TEXT, command: { name: PLAY_COMMAND, query: PLAY_WINNER_QUERY } },
+  { text: PLAY_TOKA_TEXT, command: { name: PLAY_COMMAND, query: PLAY_WINNER_QUERY } },
+  { text: PLAY_POINT_TEXT, command: { name: PLAY_COMMAND, query: PLAY_WONDERWALL_QUERY } },
+  { text: PLAY_POIN_TEXT, command: { name: PLAY_COMMAND, query: PLAY_WONDERWALL_QUERY } },
+  { text: PLAY_MET_TEXT, command: { name: PLAY_COMMAND, query: PLAY_DANCING_QUERY } },
+  { text: PLAY_MATT_TEXT, command: { name: PLAY_COMMAND, query: PLAY_DANCING_CAPITALS_QUERY } },
+  { text: PLAY_DONT_STOP_TEXT, command:{ name: PLAY_COMMAND, query: PLAY_DONT_STOP_QUERY } },
   { text: PAUSE_QUESTION_TEXT, command: { name: PAUSE_COMMAND } },
   { text: PAUSE_PAST_TEXT, command: { name: PAUSE_COMMAND } },
   { text: PAUSE_PT_TEXT, command: { name: PAUSE_COMMAND } },
