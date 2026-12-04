@@ -38,6 +38,35 @@ export const MAX_MESSAGE_LENGTH = 2_000;
 // 20 ms each, so a stream may stall for 5 seconds before the track is dropped.
 export const MAX_MISSED_FRAMES = 250;
 
+export const SPEECH_SAMPLE_RATE = 16_000;
+export const SPEECH_CHANNELS = 1;
+export const SPEECH_FEATURE_DIM = 80;
+export const SPEECH_PROVIDER = 'cpu';
+export const INT16_SCALE = 32_768;
+export const BYTES_PER_SAMPLE = 2;
+export const UTTERANCE_END_MS = 800;
+
+export const SPEECH_MODEL_FOLDER = 'models/speech';
+export const SPEECH_ENCODER_FILE = 'encoder.int8.onnx';
+export const SPEECH_DECODER_FILE = 'decoder.int8.onnx';
+export const SPEECH_JOINER_FILE = 'joiner.int8.onnx';
+export const SPEECH_TOKENS_FILE = 'tokens.txt';
+export const SPEECH_MODEL_TYPE = 'nemo_transducer';
+// As words() returns it.
+export const WAKE_WORD = 'joana';
+// "Joana" in pieces from the model's tokens.txt. The model would otherwise write "Johnny" or "Joe Anna".
+export const WAKE_WORD_TOKENS = '▁J o an a';
+// Higher hears the name more often, also when nobody said it. Measured, see PLAN.md.
+export const WAKE_WORD_SCORE = 3;
+// Hints such as WAKE_WORD_TOKENS work only with this method.
+export const SPEECH_DECODING = 'modified_beam_search';
+// More threads were slower when measured.
+export const SPEECH_THREADS = 1;
+// Half a second.
+export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
+// Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.
+export const MAX_UTTERANCE_SAMPLES = 160_000;
+
 export const JOIN_COMMAND = 'join';
 export const LEAVE_COMMAND = 'leave';
 export const PLAY_COMMAND = 'play';
@@ -47,6 +76,9 @@ export const SKIP_COMMAND = 'skip';
 export const STOP_COMMAND = 'stop';
 export const QUEUE_COMMAND = 'queue';
 export const QUERY_OPTION = 'query';
+export const LISTEN_COMMAND = 'listen';
+export const LISTEN_ON = 'on';
+export const LISTEN_OFF = 'off';
 
 function trackName(track: Track) {
   const artist = track.artist ? ` by ${escapeMarkdown(track.artist)}` : '';
@@ -65,6 +97,9 @@ export const TEXT = {
   skipDescription: 'Skip the current track',
   stopDescription: 'Stop playing and clear the queue',
   queueDescription: 'Show the current track and what is next',
+  listenDescription: 'Choose whether I listen when you speak',
+  listenOnDescription: 'Let me listen when you speak, which is the default',
+  listenOffDescription: 'Stop listening to you',
   joinFirst: 'Join a voice channel first.',
   cantJoin: (channel: VoiceBasedChannel) => `I can't join ${channel}.`,
   joined: (channel: VoiceBasedChannel) => `Joined ${channel}.`,
@@ -80,6 +115,10 @@ export const TEXT = {
   stopped: 'Stopped, and cleared the queue.',
   nothingPlaying: 'Nothing is playing.',
   nothingPaused: 'Nothing is paused.',
+  listeningNotice: 'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved, and nothing goes to another company. Use /listen off if you don\'t want this.',
+  listeningOn: 'I\'m listening when you speak. What you say appears in my log with your name.',
+  listeningOff: "I've stopped listening to you. This lasts until you use /listen on, or until I restart.",
+  heardName: (userId: string) => `I heard my name from <@${userId}>.`,
   queue: (current: Track, upcoming: Track[]): string => {
     const lines = [TEXT.nowPlaying(current)];
     if (upcoming.length) {

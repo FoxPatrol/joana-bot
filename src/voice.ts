@@ -7,6 +7,7 @@ export async function connect(channel: VoiceBasedChannel) {
     channelId: channel.id,
     guildId: channel.guild.id,
     adapterCreator: channel.guild.voiceAdapterCreator,
+    selfDeaf: false,
   });
   // A repeated /join returns the same connection.
   if (!connection.listenerCount('error')) {

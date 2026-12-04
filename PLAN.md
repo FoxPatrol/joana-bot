@@ -10,7 +10,7 @@ Prices and policies were checked on 2026-12-04.
 |---|---|---|
 | Where music comes from | The `music/` folder, then YouTube through `yt-dlp`, saving each song so it is fetched once | Decided. Private bot for friends only |
 | Spoken language | English to start | Decided |
-| How speech becomes text | Wake word detected on our machine, then Deepgram | Recommended, needed by phase 2 |
+| How speech becomes text | On our machine. One model writes the log, and its text decides whether the wake word was said | Decided and in place. Commands will use Parakeet TDT 0.6B v2 in phase 3 |
 | How the bot runs | Docker Compose, in development and when deployed | Decided |
 
 **Using `yt-dlp` breaks YouTube's policies.** Jamendo was tried first and lacks popular songs, so the risk was accepted for a private bot. Do not offer this bot publicly. See [Music options](#music-options).
@@ -19,11 +19,11 @@ Prices and policies were checked on 2026-12-04.
 
 ```mermaid
 flowchart LR
-  U[Opted-in speaker] -->|encrypted Opus| R[Voice receiver]
-  R -->|16 kHz mono PCM| W{Wake word?<br/>runs locally}
-  W -->|no| X[Discard audio]
-  W -->|yes| S[Speech-to-text]
-  S -->|text| P[Command parser]
+  U[Speaker who has<br/>not opted out] -->|encrypted Opus| R[Voice receiver]
+  R -->|16 kHz mono PCM| S[Speech-to-text<br/>runs locally]
+  S -->|text| L[Container log]
+  S -->|final text| W{Has Joana?}
+  W -->|yes| P[Command parser]
   C[Slash commands] --> Q[Player and queue]
   P --> Q
   Q -->|search| M[Music folder<br/>and saved songs]
@@ -34,8 +34,8 @@ flowchart LR
 ```
 
 1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.8 seconds of silence and is capped at 10 seconds.
-2. **Wake word.** A small local model listens for "Joana". Utterances without it are discarded and never leave the machine.
-3. **Transcribe.** The whole utterance is sent to speech-to-text, so "Joana, play X" works in one breath.
+2. **Transcribe.** A local speech-to-text model writes everything said to the log. Audio never leaves the machine.
+3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
 4. **Parse.** Simple patterns match `play <query>`, `pause`, `resume`, `skip` and `stop`. No LLM is needed for five commands.
 5. **Play.** Each server has one in-memory queue. ffmpeg converts the track to the format Discord expects.
 
@@ -49,9 +49,9 @@ Slash commands call the same player functions, so the bot still works when speec
 | Discord | `discord.js`, `@discordjs/voice` | The voice library includes DAVE, the end-to-end encryption Discord now requires for calls |
 | Audio | `ffmpeg`, `@discordjs/opus` | Added in phase 1. `ffmpeg` comes from the Docker image |
 | Running it | Docker Compose | One command brings the bot up or down, in development and when deployed |
-| Wake word | `sherpa-onnx-node` | Added in phase 2. Free, offline, and takes custom keywords without training |
+| Speech-to-text | `sherpa-onnx-node` | Added in phase 2. Free, offline, and can be told to expect a word such as "Joana" |
 | Music | `yt-dlp` | Searches YouTube and downloads the audio. Each image build fetches the latest version |
-| Storage | A Docker volume with saved songs and an `index.json` | Queues and consent stay in memory, and last only as long as the voice session |
+| Storage | A Docker volume with saved songs and an `index.json` | Queues and opt-outs stay in memory. Queues last as long as the voice session, opt-outs until a restart |
 
 ### Finding and saving songs
 
@@ -72,36 +72,54 @@ Songs are stored as `cache/<video ID>.<extension>`, so one video is never saved 
 
 The bot hears people talking, so these rules are part of the design:
 
-- Listening is **off by default for each person**. `/listen on` opts in, and `/listen off` opts out immediately.
-- The bot subscribes only to the audio of people who opted in.
-- Consent ends when the bot leaves the channel.
-- Audio stays in memory and is dropped after processing. Audio and transcripts are never saved or logged.
-- The song index saves the text of typed `/play` requests, without who asked. Spoken requests must not be added to it, or appear in logged `yt-dlp` errors.
-- The opt-in message names the speech-to-text provider that receives the audio.
+- Listening is **on by default** for everyone in the bot's voice channel. This was chosen for a private bot among friends. `/listen off` opts out immediately, and `/listen on` opts back in.
+- The bot never subscribes to the audio of people who opted out, or of other bots.
+- When a command brings the bot into a channel, it posts a notice that it listens and how to opt out. People who join later, or whose channel an admin drags the bot into, do not get one.
+- An opt-out applies in every server and lasts until the bot restarts.
+- Audio stays in memory and is dropped after processing. It is never saved or logged.
+- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Transcripts go nowhere else.
+- `/listen off` also keeps a person out of the log.
+- The song index saves the text of typed `/play` requests, without who asked. Spoken requests must not be added to it.
+- The notice says that speech is turned into text on our machine and shown in the log.
 
 Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) before inviting the bot to a server you don't run. The page blocked automated access, so its rules on voice data are not confirmed here. Local recording and privacy laws may also apply.
 
 ## Speech-to-text options
 
-The monthly estimate assumes 200 commands a day at 4 seconds each, which is 400 minutes a month, with the wake word filtering out everything else.
+Speech is turned into text on our machine. Measured on 2026-12-04 on the development machine, an i5-12400F with 15 GB of memory, on the CPU only, using `sherpa-onnx-node`. The test was 60 short commands in computer-generated voices, so real voices will score differently. "Exact" means the whole command was spelled right. Near misses such as "Lady Goga" count as wrong, though a YouTube search may still find the song. Time is the median for one command, with two threads unless noted.
 
-| Option | Price | Monthly estimate | Pros | Cons |
-|---|---|---|---|---|
-| **[Deepgram](https://deepgram.com/pricing) Nova-3** (recommended) | $0.0043/min, plus $0.0013/min for keyterms | About $2.25 | $200 free credit, per-second billing, keyterms can improve artist names | Audio goes to a third party |
-| [Groq](https://console.groq.com/docs/speech-to-text) Whisper v3 Turbo | $0.04/hour, 10-second minimum per request | About $0.70 | Cheapest hosted option at this usage | File upload only, and short commands are billed as 10 seconds |
-| [OpenAI](https://developers.openai.com/api/docs/pricing) gpt-4o-mini-transcribe | $0.003/min | About $1.20 | Simple if you already have an account | No free credit listed |
-| [AssemblyAI](https://www.assemblyai.com/pricing) Universal-2 | $0.15/hour | About $1.00 | $50 free credit | Its streaming product bills for idle connection time |
-| Local model through `sherpa-onnx-node` | Free | $0 | Audio never leaves the machine, and it is the same package as the wake word | Uses our CPU, and likely weaker on song titles |
+| Model | Parameters | On disk | Process memory | Time | Exact | Notes |
+|---|---|---|---|---|---|---|
+| **Parakeet TDT 0.6B v2, int8** (chosen for commands) | 600M | 632 MB | 0.9 GB | 0.22 s | 34 of 60 | English only |
+| Whisper large-v3 turbo, int8 | 809M | 989 MB | 1.7 GB | 2.4 s | 36 of 60 | Too slow for the 3-second goal |
+| Whisper small.en, int8 | 244M | 359 MB | 0.9 GB | 1.2 s | 32 of 60 | |
+| Nemotron streaming 0.6B, int8 | 600M | 632 MB | 1.5 GB | 0.9 s | 30 of 60 | Gives text while the person talks, but costs about 1.7 cores for each speaker |
+| Moonshine base, quantized | 61M | 135 MB | 0.3 GB | 0.10 s, one thread | 27 of 60 | |
+| **Parakeet 110M, int8** (in use for the log and wake word) | 110M | 131 MB | 0.3 GB | 0.08 s, one thread | 24 of 60 | |
+| Qwen3-ASR 0.6B, int8 | 600M | 939 MB | 1.6 GB | 0.95 s | 22 of 60 | Sometimes answers in Chinese |
 
-**Recommendation: Deepgram's pre-recorded API.** Song and artist names are the hard part, and keyterms target them. At this usage the free credit would last for years. If audio must never leave the machine, use the local model.
+More threads made the models slower on this machine. The log transcribes a person's utterance again after each half second, which takes 0.03 to 0.11 s for a short command and 0.4 s for ten seconds of speech.
 
-Streaming transcription is unnecessary because commands are short and complete before we send them.
+Hosted services such as Deepgram were considered first and ruled out, because the audio would leave our machine.
 
 ### Wake word
 
-- **`sherpa-onnx` (recommended):** free and offline. Its [keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) accepts custom phrases. The models found cover English and Chinese, so "Joana" must be tested with your own voices.
+The speech-to-text model is told to expect "Joana", which it would otherwise write as "Johnny" or "Joe Anna". `WAKE_WORD_SCORE` in `src/consts.ts` sets how strongly. Only the final text of an utterance counts, because the half-second guesses are often wrong.
+
+Measured on 2026-12-04 with the 110M model and computer-generated voices: 120 phrases that contain the name in three pronunciations, 160 phrases with similar sounds such as "do you wanna" and "Johnny", and 19 minutes of people reading books aloud. Real voices in a call will score differently.
+
+| Score | Name found | False, similar sounds | False, 19 minutes of reading |
+|---|---|---|---|
+| 1.5 | 74 of 120 | 0 of 160 | 0 |
+| 2 | 85 of 120 | 0 of 160 | 0 |
+| **3** (in use) | 106 of 120 | 2 of 160 | 0 |
+| 4 | 115 of 120 | 20 of 160 | 2 |
+
+Alternatives considered:
+
+- **A separate [keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html):** used first. It found the name in only 79 of the same 120 phrases, and it often disagreed with the log.
 - **Picovoice Porcupine:** a [community report](https://community.home-assistant.io/t/fyi-picovoice-confirmed-free-tier-accesskeys-will-stop-working-after-june-30-2026/1012744) says free keys stopped working after June 30, 2026.
-- **No wake word:** simpler, but every opted-in person's conversation would go to the provider. Not recommended.
+- **No wake word:** simpler, but ordinary conversation would trigger commands. Not recommended.
 
 ## Music options
 
@@ -149,16 +167,19 @@ Before choosing this, build a small test to confirm that the YouTube player load
 **Done when** a YouTube song and a local file play back to back and the bot recovers from a broken file.
 
 ### Phase 2: listening
-- [ ] Join undeafened (`selfDeaf: false`) and add `/listen on` and `/listen off`
-- [ ] Convert each speaker's audio to 16 kHz mono and detect the wake word
+- [x] Join undeafened (`selfDeaf: false`) and add `/listen on` and `/listen off`
+- [x] Convert each speaker's audio to 16 kHz mono and detect the wake word
+- [x] Post a message each time the bot hears its name, so tests can be counted
+- [x] Confirm in a real call that the bot receives and decrypts voice
+- [x] Log what each person says, checked every half second of speech
 - [ ] Test the wake word with real voices: 20 commands per person, plus 30 minutes of normal conversation
 
 **Done when** at least 18 of 20 commands trigger it, with no more than one false trigger in 30 minutes.
 
 ### Phase 3: voice commands
-- [ ] Send triggered utterances to speech-to-text with a timeout
+- [ ] Add Parakeet TDT 0.6B v2 to the image, and transcribe triggered utterances with it, with a timeout
 - [ ] Parse commands, with tests based on real transcripts
-- [ ] Keep spoken requests out of the song index and out of logged `yt-dlp` errors
+- [ ] Keep spoken requests out of the song index
 - [ ] Pause music while a command is processed, then resume
 - [ ] Post what the bot heard and did, so mistakes are visible
 
@@ -173,9 +194,8 @@ Before choosing this, build a small test to confirm that the YouTube player load
 |---|---|
 | YouTube changes break `yt-dlp` | Rebuild with `npm start`, which fetches the latest version. Saved songs keep playing |
 | YouTube blocks the IP address, most likely on a cloud server | Host at home. Saved songs need no requests. Never sign in with a Google account |
-| Receiving encrypted voice is unreliable. The library contains the decryption code, but we have not tested it in a live call | Test it first in phase 2, before building on it |
-| The wake word model mishears "Joana" | Try a longer phrase such as "Hey Joana", or another name |
-| Song titles are transcribed wrongly | Use keyterms, match filenames loosely, and show what was heard |
+| The model mishears "Joana" | Adjust `WAKE_WORD_SCORE`, or try another name |
+| Song titles are transcribed wrongly | Match filenames loosely, and show what was heard |
 | Music from someone's speakers triggers the bot | Recommend headphones, and require the wake word for every command |
 
 ## Left out for now

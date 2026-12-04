@@ -12,3 +12,6 @@ export interface Video {
   /** Name of the file inside the cache folder. */
   file: string;
 }
+
+/** Turns 16 kHz mono samples into text. */
+export type Transcribe = (samples: Float32Array) => Promise<string>;

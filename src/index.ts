@@ -2,6 +2,7 @@ import { Client, Events, GatewayIntentBits, MessageFlags } from 'discord.js';
 import { commands, handleCommand } from './commands.ts';
 import { TEXT } from './consts.ts';
 import { DISCORD_TOKEN } from './settings.ts';
+import { loadTranscriber } from './transcribe.ts';
 import { leaveIfAlone } from './voice.ts';
 
 if (!DISCORD_TOKEN) {
@@ -36,4 +37,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
   }
 });
 
+// Loading the speech model takes a while and blocks, so it must not happen while music plays.
+loadTranscriber();
 await client.login(DISCORD_TOKEN);

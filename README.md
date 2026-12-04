@@ -1,6 +1,6 @@
 # joana-bot
 
-A Discord music bot controlled by voice. It currently plays music through slash commands. Listening is planned in [PLAN.md](PLAN.md).
+A Discord music bot controlled by voice. It plays music through slash commands, and can listen for its name. Spoken commands are planned in [PLAN.md](PLAN.md).
 
 ## Setup
 
@@ -24,6 +24,16 @@ Songs come from the `music/` folder first, matched by filename, then from YouTub
 Each YouTube song is saved in a Docker volume, so it is downloaded once and later requests such as "pokerface" or "poker lady gaga" find the saved copy. `docker compose down --volumes` deletes all saved songs.
 
 If YouTube songs stop working, run the start command again. It fetches the latest `yt-dlp`, the tool that reads YouTube. Using it breaks YouTube's terms, so keep this bot private.
+
+## Listening
+
+The bot listens for "Joana" from everyone in its voice channel, and posts a notice saying so when it joins. It posts a message when a finished phrase in its log contains "Joana". Spoken commands do nothing yet.
+
+Its log shows what each person says, with their name. It checks after each half second of speech, and prints the phrase again when its words change. `npm run dev` shows the log, and so does `docker compose logs --follow`. Docker keeps the last 1 MB of it.
+
+Speech is turned into text inside the bot's container. Audio is never saved, and nothing is sent to anyone else. `/listen off` stops it listening to you, and keeps you out of the log, until you use `/listen on` or the bot restarts.
+
+If a new command is missing in Discord, reload the app with Ctrl+R.
 
 ## Running
 
