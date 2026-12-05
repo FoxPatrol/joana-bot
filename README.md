@@ -12,7 +12,14 @@ Speech becomes text on your own machine. Audio never leaves it and is never save
 
 ## Requirements
 
-You need Docker with Compose. No GPU is needed. Everything runs on the CPU.
+Install these first:
+
+- [Docker](https://docs.docker.com/get-docker/) with Compose 2.22 or newer. Docker Desktop includes it. The bot, `ffmpeg`, `yt-dlp` and both models run in containers.
+- [Node.js](https://nodejs.org/) 22.12 or newer with `npm`. It only runs the `npm start` and `npm stop` shortcuts, which call `docker compose`.
+- [Git](https://git-scm.com/), to get this repo.
+- A Discord account that can add bots to a server.
+
+No GPU is needed. Everything runs on the CPU:
 
 | Part                                    | CPU                                | RAM                     | Disk                 |
 | --------------------------------------- | ---------------------------------- | ----------------------- | -------------------- |
@@ -21,8 +28,6 @@ You need Docker with Compose. No GPU is needed. Everything runs on the CPU.
 | GLiNER, the intent model (with PyTorch) | 2 cores, only for unusual phrases  | 1.6 GB, 2.8 GB at start | ~4 GB                |
 | Saved songs                             | none                               | none                    | Grows with each song |
 | **Total**                               | **4 cores**                        | **4 GB or more**        | **10 GB or more**    |
-
-Measured on an Intel i5-12400F with one Discord server. More busy servers need more CPU.
 
 ## Setup
 

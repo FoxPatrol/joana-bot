@@ -82,5 +82,6 @@ When user says to commit and push / to ship it, create summary of changes and co
 - Check presence with `!x` / `!!x`, not `x === undefined` or `x !== null`. Use the explicit check only when a falsy value (`0`, `""`, `false`) is valid and must count as present.
 - No user-facing text inline: bot replies and command descriptions come from a const object in the folder's `consts.ts` (templates as functions). Tests keep literal expected text.
 - Constants, environment values and shared types go in `consts.ts`, `settings.ts` and `types.ts`. The implementer agent's file has the details.
+- Portuguese the bot says or that docs show (replies, examples, README) is European Portuguese (Portugal), never Brazilian. Spoken-command patterns may still accept Brazilian forms, since users say them.
 - Relative imports end in `.ts`, because `tsx` runs the source directly.
 - Never save or log audio from a call. The clips in `bench/voice` are allowed, because the speaker recorded them on purpose and agreed to have them in the repo. Transcripts go only to the container's log. The one exception for transcripts is a recognized command, which is posted in the text channel and searched on YouTube. Never listen to people who opted out. See "Privacy" in `PLAN.md`.
