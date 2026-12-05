@@ -15,6 +15,8 @@ export const CACHE_FOLDER = "cache";
 export const INDEX_FILE = "index.json";
 export const INDEX_TEMP_SUFFIX = ".tmp";
 export const YTDLP_COMMAND = "yt-dlp";
+// Used to find and cut the silence at the start and end of a download.
+export const FFMPEG_COMMAND = "ffmpeg";
 // Of the yt-dlp clients tried on 2026-12-04, the only one that works without waiting 4 to 6 seconds for an ad.
 export const FAST_CLIENT_ARGS = [
   "--extractor-args",
@@ -24,6 +26,23 @@ export const SEARCH_TIMEOUT_MS = 30_000;
 // Short, because a stuck fast download still has the default clients to fall back on.
 export const FAST_DOWNLOAD_TIMEOUT_MS = 30_000;
 export const DOWNLOAD_TIMEOUT_MS = 30_000;
+// Quieter than this counts as silence.
+export const SILENCE_THRESHOLD = "-50dB";
+// Shorter pauses are not silence to cut.
+export const SILENCE_MIN_S = 0.1;
+// Padded after the song, so a song that ends loud still has a trailing silence to find.
+export const SILENCE_PAD_S = 1;
+// The original audio kept on each side of the music, so a quiet fade in or out is not lost.
+export const SILENCE_KEEP_S = 1;
+// A silence starting this close to 0 is the song's leading silence.
+export const SILENCE_START_TOLERANCE_S = 0.1;
+// Matches the times in silencedetect output, e.g. "silence_start: 5.02" and "silence_end: 6.00 | ...".
+export const SILENCE_EVENT_PATTERN = /silence_(start|end): (-?[\d.]+)/g;
+export const TRIM_TIMEOUT_MS = 30_000;
+// silencedetect logs a line per silence, so a long song needs more than the default buffer.
+export const TRIM_MAX_BUFFER_BYTES = 16 * 1024 * 1024;
+// Keeps the file's extension, so ffmpeg still picks the format from the name.
+export const TRIM_TEMP_SUFFIX = ".trim";
 // yt-dlp syntax; one hour.
 export const VIDEO_FILTER = "!is_live & duration <= 3600";
 export const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=";
@@ -84,7 +103,7 @@ export const SPEECH_SAMPLE_RATE = 16_000;
 export const SPEECH_CHANNELS = 1;
 export const INT16_SCALE = 32_768;
 export const BYTES_PER_SAMPLE = 2;
-export const UTTERANCE_END_MS = 500;
+export const UTTERANCE_END_MS = 700;
 
 export const SPEECH_MODEL_FOLDER = "models/speech";
 // As words() returns it.

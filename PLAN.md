@@ -35,7 +35,7 @@ flowchart LR
   F -->|Opus| V[Voice channel]
 ```
 
-1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.5 seconds of silence and is capped at 10 seconds.
+1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.7 seconds of silence and is capped at 10 seconds.
 2. **Transcribe.** A local speech-to-text model writes everything said to the log. Audio never leaves the machine.
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
 4. **Parse.** Simple patterns match six commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. When no pattern matches while a song is loaded, a small local model works out what is wanted, see [docs/intent-model.md](docs/intent-model.md).

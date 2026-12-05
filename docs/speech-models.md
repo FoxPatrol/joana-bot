@@ -73,7 +73,7 @@ A new model becomes the default only when it passes all of these.
 | Traps that sound like "Joana" | 1 for each language | Two of the same voices |
 | Real voice | 20 commands, English, Portuguese and mixed | One person, in `bench/voice`. Counted only in "Right command, real voice" and in the totals for speed and CPU |
 
-- **Response** plays a command in real time through `LiveTranscript`, and counts from the last sound to the final text. It includes the 0.5 s of silence that ends an utterance.
+- **Response** plays a command in real time through `LiveTranscript`, and counts from the last sound to the final text. It includes the silence that ends an utterance (`UTTERANCE_END_MS`, 0.7 s; results before 2026-12-05 used 0.5 s).
 - **Word errors** are the share of words added, dropped or changed. Case, accents and punctuation do not count.
 - **Right song name** needs every word of the name to be exact. A near miss may still find the song on YouTube.
 

@@ -18,6 +18,7 @@ import {
   YOUTUBE_WATCH_URL,
   YTDLP_COMMAND,
 } from './consts.ts';
+import { trimSilence } from './trim.ts';
 import type { Video } from './types.ts';
 
 const run = promisify(execFile);
@@ -71,7 +72,7 @@ export async function related(link: string): Promise<Found | undefined> {
   return parseVideo(lines[Math.floor(Math.random() * lines.length)]);
 }
 
-/** Saves a video's audio in `folder`. Returns undefined if the video is live or too long. */
+/** Saves a video's audio in `folder`, with the silence cut from its start and end. Returns undefined if the video is live or too long. */
 export async function download(id: string, folder: string): Promise<Video | undefined> {
   const attempt = (clientArgs: string[], timeout: number) => run(YTDLP_COMMAND, [
     ...clientArgs,
@@ -92,5 +93,6 @@ export async function download(id: string, folder: string): Promise<Video | unde
   const line = stdout.trim();
   if (!line) return;
   const { title, channel, filepath } = JSON.parse(line) as { title: string; channel?: string | null; filepath: string };
+  await trimSilence(filepath).catch((error) => console.error('Trimming silence failed, keeping the untrimmed file:', error));
   return { title, artist: channel ?? '', file: basename(filepath) };
 }
