@@ -1,14 +1,14 @@
 # Sets up Joana, then starts the bot. Joana.cmd pauses after this, so an error stays on screen.
-# Joana.cmd passes the .env path when it runs from outside the checkout
-param([string]$EnvFile)
+# Joana.cmd passes the .env path, which sits next to it, outside joana\, so an update keeps the token
+param([Parameter(Mandatory)][string]$EnvFile)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-Set-Location (Join-Path $PSScriptRoot '..')
+Set-Location $PSScriptRoot
 $Root = (Get-Location).Path
-if (-not $EnvFile) { $EnvFile = Join-Path $Root '.env' }
 # curl.exe and tar.exe use the process folder, which Set-Location does not change
 [IO.Directory]::SetCurrentDirectory($Root)
 
+# keep in sync with node-version in .github/workflows/windows-release.yml, so the native add-ons match
 $NodeVersion = '22.23.5'
 $NodeSha256 = '4a191082e9706866830379d577d2cc8a50c776fcd9436a8d061b063ed0d9a0e3'
 $VcRedistUrl = 'https://aka.ms/vs/17/release/vc_redist.x64.exe'
@@ -28,7 +28,7 @@ try {
         Read-Host 'Paste the token after DISCORD_TOKEN= in Notepad, save, then press Enter here'
     }
 
-    # 2. Node: the bundled copy runs npm and the bot, so nothing is installed system-wide
+    # 2. Node: the bundled copy runs the setup and the bot, so nothing is installed system-wide
     if (-not (Test-Path node\node.exe)) {
         $zip = 'downloads\node.zip'
         curl.exe -fL -o "$zip.part" "https://nodejs.org/dist/v$NodeVersion/node-v$NodeVersion-win-x64.zip"
@@ -50,16 +50,7 @@ try {
         Rename-Item node.stage node
     }
 
-    # 3. Packages. npm's install scripts call node by name, and the bot needs ffmpeg and yt-dlp from bin
-    $env:Path = "$Root\node;$Root\bin;$env:Path"
-    $lockFile = Join-Path $Root 'package-lock.json'
-    $installed = Join-Path $Root 'node_modules\.package-lock.json'
-    if (-not (Test-Path $installed) -or (Get-Item $installed).LastWriteTime -lt (Get-Item $lockFile).LastWriteTime) {
-        & node\npm.cmd ci --omit=dev
-        if ($LASTEXITCODE -ne 0) { throw "npm ci failed (exit code $LASTEXITCODE)." }
-    }
-
-    # 4. Visual C++ runtime: the native packages need it, and Windows does not always have it
+    # 3. Visual C++ runtime: the native packages need it, and Windows does not always have it
     $vc = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64' -ErrorAction SilentlyContinue
     $vcOk = $vc -and ($vc.Installed -eq 1) -and ([version]"$($vc.Major).$($vc.Minor)" -ge $VcRedistMinimum)
     if (-not $vcOk) {
@@ -78,12 +69,13 @@ try {
         Remove-Item $vcExe
     }
 
-    # 5. Speech model, ffmpeg, yt-dlp, then yt-dlp update
-    & node\node.exe --import tsx windows\setup.ts
+    # 4. Speech model, ffmpeg, yt-dlp, then yt-dlp update. The bot needs ffmpeg and yt-dlp from bin, so node and bin go first on PATH
+    $env:Path = "$Root\node;$Root\bin;$env:Path"
+    & node\node.exe "--env-file-if-exists=$EnvFile" setup.mjs
     if ($LASTEXITCODE -ne 0) { throw "Setup failed (exit code $LASTEXITCODE)." }
 
-    # 6. The bot runs in this window, so closing the window stops it
-    & node\node.exe "--env-file-if-exists=$EnvFile" --import tsx src\index.ts
+    # 5. The bot runs in this window, so closing the window stops it
+    & node\node.exe "--env-file-if-exists=$EnvFile" bot.mjs
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
     exit 1

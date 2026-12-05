@@ -4,6 +4,7 @@ import { downloadMissing } from './download.ts';
 import {
   BYTES_PER_MEGABYTE, CARRIAGE_RETURN, MESSAGES, NEWLINE, PERCENT_MAX, YTDLP_FILE, YTDLP_UPDATE_ARGS, YTDLP_UPDATE_TIMEOUT_MS,
 } from './consts.ts';
+import { USE_INTENT } from '../src/settings.ts';
 
 const run = promisify(execFile);
 
@@ -19,7 +20,7 @@ const progress = (name: string, received: number, total: number) => {
   process.stdout.write(CARRIAGE_RETURN + line);
 };
 
-await downloadMissing(process.cwd(), progress);
+await downloadMissing(process.cwd(), progress, USE_INTENT);
 if (!!current) process.stdout.write(NEWLINE);
 console.log(MESSAGES.downloadDone);
 

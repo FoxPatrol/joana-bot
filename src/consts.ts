@@ -246,8 +246,8 @@ export const ADDRESSED_PATTERN = new RegExp(
   String.raw`^(?:(?:hey|ok|okay|oi|olá|ó|olha)[^\p{L}\p{N}]+)?joana(?![\p{L}\p{N}])`,
   "iu",
 );
-export const INTENT_URL = "http://intent:8000";
 export const INTENT_TIMEOUT_MS = 3_000;
+export const INTENT_TIMEOUT_MESSAGE = "Intent answer timed out";
 // Below this it was mostly wrong in tests.
 export const INTENT_MIN_CONFIDENCE = 0.25;
 // A wrong play posts and searches the speaker's own words, so it needs more. Talk such as "do you want to play Minecraft?" scored up to 0.63.

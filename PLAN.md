@@ -334,14 +334,13 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 
 **Why:** on 2026-12-05 the music lagged and sped up about every 28 s. The WSL clock ran about 4% fast and was pulled back by 0.8 to 1.9 s each time, and `@discordjs/voice` times its 20 ms frames with `Date.now()`, so each pull-back gave a gap and each jump forward a burst. The bot's main thread was never late by more than 22 ms, and the speech model stayed on one core. A Windows process uses the Windows clock.
 
-**How it works:** `Joana.cmd` does on the user's machine what the `Dockerfile` does in an image, then runs the bot the same way: `tsx src/index.ts`, with settings from `.env`. Each step is skipped when its result is already there.
+**How it works:** a GitHub Actions Windows runner builds `joana-windows.zip`: esbuild bundles the bot into `bot.mjs` and the setup into `setup.mjs`, then `npm ci --omit=dev` installs the Windows builds of `sherpa-onnx-node` and `@discordjs/opus`, as Docker installs the Linux ones, and a smoke test loads them. The zip and `Joana.cmd` go on the `windows` release. On the user's PC, `Joana.cmd` downloads the zip once into `joana\`, then runs `joana\setup.ps1`. Each step is skipped when its result is already there.
 
 1. No `.env` yet: copy `.env.example` to `.env` and open it in Notepad, then continue when the user presses Enter (Windows 11 Notepad returns at once, so waiting on it does not work).
 2. No `node\`: PowerShell downloads the pinned Node 22 zip from nodejs.org, checks it against a SHA-256 pinned in the script, and unpacks it into `node\`.
-3. `node_modules` missing or older than `package-lock.json`: `npm ci --omit=dev`. It installs the Windows builds of `sherpa-onnx-node` and `@discordjs/opus`, as Docker installs the Linux ones.
-4. The Visual C++ Redistributable is older than 14.40 or missing (read from the registry): download `vc_redist.x64.exe` from Microsoft and run it, which asks for admin once. Phase 5 found that the native packages need it on Windows. The Windows test checks whether Parakeet's `sherpa-onnx-node` alone needs it, and the step goes if not.
-5. `windows/setup.ts` downloads what is missing: the Parakeet model (checked against its SHA-256, as in the `Dockerfile`), `ffmpeg.exe` and `yt-dlp.exe`. Then it runs `yt-dlp -U`.
-6. Put `bin\` and `node\` first on `PATH`, and run `node --env-file-if-exists=.env --import tsx src/index.ts`.
+3. The Visual C++ Redistributable is older than 14.40 or missing (read from the registry): download `vc_redist.x64.exe` from Microsoft, check its signature, and run it, which asks for admin once. Phase 5 found that the native packages need it on Windows. The Windows test checks whether Parakeet's `sherpa-onnx-node` alone needs it, and the step goes if not.
+4. Put `bin\` and `node\` first on `PATH`. `setup.mjs` downloads what is missing: the Parakeet model (checked against its SHA-256, as in the `Dockerfile`), `ffmpeg.exe` and `yt-dlp.exe`. Then it runs `yt-dlp -U`.
+5. Run `node --env-file-if-exists=<.env beside Joana.cmd> bot.mjs`.
 
 The console window is the log, and closing it stops the bot along with its `ffmpeg` and `yt-dlp`, since they share the console.
 
@@ -349,18 +348,18 @@ The console window is the log, and closing it stops the bot along with its `ffmp
 
 | Question | Choice | Why |
 |---|---|---|
-| What ships | `Joana.cmd` alone, from the `windows` GitHub release. On the first run it downloads the repo ZIP (about 5 MB) into `joana\`, staged and renamed last. Run from a checkout, it uses that checkout | One file to hand out, no build step and no installer. A small workflow only uploads `Joana.cmd` to the release. Windows runs the same code path as Docker |
+| What ships | `Joana.cmd` alone, from the `windows` GitHub release. On the first run it downloads `joana-windows.zip` from the same release into `joana\`, staged and renamed last | One file to hand out, no installer, and no npm on the user's PC: native packages install and are tested in CI. Node is not in the zip, since `setup.ps1` already fetches a pinned, checked copy. Rejected: a Node single-executable `joana.exe`, which only hides `node.exe` |
 | Shell | Electron was built (slices 3 and 4), then dropped | It added about 100 MB and a build pipeline for a token field and two buttons. The console and `.env` do the same job |
 | Where data lives | `.env` next to `Joana.cmd`. Everything else inside `joana\`: `node\`, `node_modules\`, `bin\`, `models\speech`, `cache\`, `music\` | The bot's relative paths work unchanged, and deleting the folder removes everything |
 | Settings | `.env` next to `Joana.cmd` (`setup.ps1 -EnvFile`), the same format and the same `.env.example` as Docker | One format, documented once. Node 22 reads it with `--env-file-if-exists` |
 | Token | Plain text in `.env` | Same as with Docker. Encrypting it would need Windows' DPAPI, which Node cannot reach on its own |
-| Node | One pinned 22.x version, SHA-256 pinned in the script | `@discordjs/opus` downloads a prebuilt binary for that Node ABI. Without one, `npm ci` tries to compile and fails without Visual Studio |
+| Node | One pinned 22.x version, SHA-256 pinned in the script | `@discordjs/opus` downloads a prebuilt binary for that Node ABI. Without one, `npm ci` tries to compile and fails without Visual Studio. The workflow's `node-version` must match |
 | Downloads | The downloader from slice 2, moved from `desktop/` to `windows/`: download to `.part`, check the SHA-256 when one is pinned, rename. Windows' own `tar.exe` unpacks into a `.stage` folder, and the marker file moves into place last | An interrupted download or unpack is never used, and is fetched again on the next start |
 | `yt-dlp` updates | `yt-dlp -U` at each start | YouTube changes break old versions. Docker gets the latest on each build |
 | Speech model | Parakeet only. `SPEECH_MODEL` falls back to `parakeet` without Docker (done) | Voxtral's package is for Phase 5 |
 | Intent model | Off, as with `INTENT=false` | It is a Python and PyTorch service of about 4 GB. Running it on Windows is a separate decision |
 | Line endings | `.gitattributes` stores `*.cmd` as is (CRLF, `-text`) and gives `*.ps1` CRLF. `Joana.cmd` uses no labels | The release uploads `Joana.cmd` from a Linux checkout, which keeps the stored bytes, and `cmd.exe` mis-finds labels in LF files |
-| Script policy | `Joana.cmd` runs `powershell -ExecutionPolicy Bypass -File windows\setup.ps1` | Windows blocks `.ps1` files by default |
+| Script policy | `Joana.cmd` runs `powershell -ExecutionPolicy Bypass -File joana\setup.ps1` | Windows blocks `.ps1` files by default |
 
 **Privacy:** the log shows only in the console window, as it shows only in the container log now, and is never written to disk. Audio is never saved.
 
@@ -369,13 +368,51 @@ The console window is the log, and closing it stops the bot along with its `ffmp
 - [x] Downloader with tests: a good file, a wrong checksum, a server error, an interrupted download, nothing missing
 - [x] Remove the Electron app: `desktop/main.ts`, `preload.ts`, `renderer.ts`, `index.html`, `env.ts`, `build.ts`, `electron-builder.yml`, `.github/workflows/desktop.yml`, the `desktop*` scripts, `main` in `package.json`, and the `electron`, `esbuild`, `electron-builder` and `@discordjs/node-pre-gyp` dev dependencies. Move `download.ts` and its test to `windows/`
 - [x] `windows/setup.ts`: run `downloadMissing`, then `yt-dlp -U`
-- [x] `Joana.cmd` and `windows/setup.ps1`: steps 1 to 6 above, plus `.gitattributes`, and `node/` and `bin/` in `.gitignore`
+- [x] `Joana.cmd` and `windows/setup.ps1`: steps 1 to 5 above, plus `.gitattributes`, and `node/` and `bin/` in `.gitignore`
 - [x] README section for Windows users, and rewrite `docs/desktop-app.md` as `docs/windows.md`
-- [ ] Try it on Windows: unzip, start, "Joana, play X" in a call, close the window, and no lag over 5 minutes of music while people talk
+- [x] Prebuilt `joana-windows.zip` from a Windows CI runner (`windows/build.ts`, esbuild), on the release with `Joana.cmd`. No npm on the user's PC
+- [ ] Try it on Windows: download `Joana.cmd`, start, "Joana, play X" in a call, close the window, and no lag over 5 minutes of music while people talk
 
-**Risks:** two open console windows run two bots on one token, and they fight over the voice connection. Downloads have no timeout. `ffmpeg` and `yt-dlp` come from "latest" links, so they have no pinned checksum. SmartScreen may warn once about the downloaded `Joana.cmd`. The code is fixed at the first run, so a broken push reaches only new users.
+**Risks:** two open console windows run two bots on one token, and they fight over the voice connection. Downloads have no timeout. `ffmpeg` and `yt-dlp` come from "latest" links, so they have no pinned checksum. SmartScreen may warn once about the downloaded `Joana.cmd`. The zip has no pinned hash, only HTTPS: whoever can change the release can change what new users run, `Joana.cmd` included. The code is fixed at the first run, so a broken push reaches only new users.
 
-**Left out:** an installer, updating the code (by decision on 2026-12-05: delete `joana\` to update, moving `cache\` and `music\` out first), the intent model on Windows, and the GPU.
+**Left out:** an installer, updating the code (by decision on 2026-12-05: delete `joana\` to update, moving `cache\` and `music\` out first), and the GPU. The intent model on Windows is Phase 7.
+
+### Phase 7: intent model in Node with ONNX (proposed)
+
+**Goal:** the bot runs the trained intent model itself, on Docker and on Windows, with no Python service.
+
+**Why:** the Python service needs a 4 GB image with PyTorch, its own container and network, and cannot run on Windows without Docker.
+
+**Trial (2026-12-05, in the scratchpad):** the trained GLiNER2.5 model (architecture `boundary`) was exported to one ONNX graph: encoder, classification head and song-span head, with the span head's sort operations replaced by ONNX-safe `topk` versions (taken from the Pastel GLiNER2.5 export). On all 383 phrases of `intent/eval/phrases.json`:
+
+| | Same label | Same song | Size | Median time |
+|---|---|---|---|---|
+| ONNX fp32 in Python | 383 | 383 | 1.1 GB | 107 ms |
+| ONNX int8 in Python | 313 | 363 | 0.34 GB | 53 ms |
+| ONNX fp32 in Node, inputs built in TypeScript | 383 (inputs identical on 383) | 383 | 1.1 GB | 104 ms, about 2 GB memory |
+
+The Python service took about 200 ms.
+
+**Decisions:**
+
+| Question | Choice | Why |
+|---|---|---|
+| Runtime | `onnxruntime-node`, and `@huggingface/tokenizers` for the tokenizer | Official ONNX runtime. The tokenizer package is pure JavaScript with no dependencies. Rejected: `@huggingface/transformers`, which adds `sharp` and the web runtime; `@lmoe/gliner-onnx`, which supports only the older GLiNER2 design |
+| Precision | fp32 | int8 changed 70 of 383 labels |
+| Inputs | Built in TypeScript as `gliner2` does: a full stop added when the text has no end punctuation, its word regex, lowercased words, each piece tokenized alone, marker and first-subword positions | Checked identical to `gliner2`'s on all 383 phrases |
+| Where it runs | In the bot process, loaded at start when `INTENT=true` | No service, network or second image. Inference runs on onnxruntime's threads, not the event loop |
+| Docker | Too: the Python container goes | One path to maintain. Training and export stay in Python, in `intent/Dockerfile` |
+| Default | `INTENT=true` in `.env.example` | It no longer costs a 4 GB image, and the model is downloadable |
+| Hosting | The ONNX model and tokenizer files on a fixed GitHub release, SHA-256 pinned, uploaded with `gh`. The Parakeet model is mirrored there too | Reversed: the trained model was kept on this machine only. Windows PCs must download it, and a copy guards against upstream links going away |
+| GPU binaries | `.npmrc` sets `onnxruntime-node-install=skip` | On Linux x64, the install script downloads the CUDA binaries otherwise |
+
+#### Slices
+- [x] `intent/export.py`: export, and check against the original model on `phrases.json`. Writes `models/intent/`
+- [x] Bot: run the model in-process, with tests and `npm run compare` on the new path
+- [x] Docker: the model in an `intent-${INTENT}` build stage; remove the intent container, its network and `intent/server.py`
+- [x] Release: the model and the Parakeet mirror on a fixed release, downloaded by `Dockerfile` and `windows/setup.ts`; only the Windows ONNX binaries in the zip; `INTENT=true` by default
+
+**Risks:** the bot uses about 2 GB more memory with `INTENT=true`. A `gliner2` update that changes the input layout needs the TypeScript side changed to match; the export's check catches it.
 
 ## Main risks
 

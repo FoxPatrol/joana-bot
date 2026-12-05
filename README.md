@@ -14,8 +14,8 @@ Speech becomes text on your own machine. Audio never leaves it and is never save
 
 Install these first:
 
-- [Docker](https://docs.docker.com/get-docker/) with Compose 2.22 or newer. Docker Desktop includes it. The bot, `ffmpeg`, `yt-dlp` and both models run in containers.
-- [Node.js](https://nodejs.org/) 22.12 or newer with `npm`. It only runs the `npm start` and `npm stop` shortcuts, which call `docker compose`.
+- [Docker](https://docs.docker.com/get-docker/) with Compose 2.22 or newer. Docker Desktop includes it. The bot, `ffmpeg`, `yt-dlp` and both models run in one container.
+- [Node.js](https://nodejs.org/) 22.18 or newer with `npm`. It only runs the `npm start` and `npm stop` shortcuts, which call `docker compose`.
 - [Git](https://git-scm.com/), to get this repo.
 - A Discord account that can add bots to a server.
 
@@ -25,9 +25,9 @@ No GPU is needed. Everything runs on the CPU:
 | --------------------------------------- | ---------------------------------- | ----------------------- | -------------------- |
 | Bot (Node, ffmpeg, yt-dlp)              | Low, ffmpeg only while music plays | ~0.1 GB                 | ~1.8 GB              |
 | Parakeet, the speech-to-text model      | 2 threads, while people talk       | ~0.85 GB                | ~0.7 GB              |
-| GLiNER, the intent model (with PyTorch) | 2 cores, only for unusual phrases  | 1.6 GB, 2.8 GB at start | ~4 GB                |
+| GLiNER, the intent model                | 2 threads, only for unusual phrases | ~2 GB                  | ~1.1 GB              |
 | Saved songs                             | none                               | none                    | Grows with each song |
-| **Total**                               | **4 cores**                        | **4 GB or more**        | **10 GB or more**    |
+| **Total**                               | **4 cores**                        | **4 GB or more**        | **6 GB or more**     |
 
 ## Setup
 
@@ -42,11 +42,11 @@ No GPU is needed. Everything runs on the CPU:
    npm start
    ```
 
-   The first build downloads about 6 GB and takes a few minutes.
+   The first build downloads a few GB, including both models, and takes a few minutes.
 
 4. Join a voice channel and type `!join`, or `!play` with a song name.
 
-> **Intent model:** off by default. Set `INTENT=true` in `.env` to build and run the `intent` container (about 4 GB more). The trained model is not in this repo: without `intent/model/` the container fails to start, and the bot only understands the fixed phrases listed below. Use the npm scripts, not plain `docker compose up`, and run `npm stop` before you turn it off, or the container keeps running.
+> **Intent model:** on by default. It runs inside the bot, and costs about 1.1 GB of download and 2 GB of memory. Set `INTENT=false` in `.env` to leave it out; the bot then understands only the fixed phrases listed below. Run `npm start` again after changing `.env`. Upgrading from a version with the separate `intent` container: `npm stop` removes it.
 
 ## Talking to Joana
 
@@ -97,13 +97,13 @@ If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-
 
 ## Windows without Docker
 
-On Windows the bot can run with nothing else to install: no Docker, WSL, Node or Git. It has no intent model, so it understands only the fixed phrases above.
+On Windows the bot can run with nothing else to install: no Docker, WSL, Node or Git. It includes the intent model, unless `.env` says `INTENT=false`.
 
 1. Do steps 1 and 2 of Setup above to get a token and invite the bot.
 2. Download [Joana.cmd](https://github.com/FoxPatrol/joana-bot/releases/latest/download/Joana.cmd) from **Releases** into an empty folder, such as `C:\Joana`.
 3. Double-click `Joana.cmd`. If Windows SmartScreen warns you, click **More info**, then **Run anyway**.
 4. Notepad opens `.env`, the settings file. Paste the token after `DISCORD_TOKEN=`, save, then press Enter in the window.
-5. The first start downloads the bot into a `joana` folder, then Node, the packages, the speech model (about 0.7 GB), `ffmpeg` and `yt-dlp`. It may ask once for admin rights, to install the Visual C++ Redistributable.
+5. The first start downloads the bot into a `joana` folder, then Node, the speech model (about 0.5 GB), the intent model (about 1.1 GB), `ffmpeg` and `yt-dlp`. It may ask once for admin rights, to install the Visual C++ Redistributable.
 
 Each start updates `yt-dlp`, then runs the bot. The window shows the log, which is never saved. Close the window to stop the bot. Open only one window at a time: two bots on one token fight over the voice channel.
 

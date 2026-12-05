@@ -1,34 +1,58 @@
 name: Windows release
 
-# Keeps Joana.cmd on one release, so users download it from
-# https://github.com/FoxPatrol/joana-bot/releases/latest/download/Joana.cmd
+# Keeps Joana.cmd and joana-windows.zip on one release, so users download them from
+# https://github.com/FoxPatrol/joana-bot/releases/latest/download/joana-windows.zip
 on:
   push:
     branches: [main]
-    paths: [Joana.cmd, .github/workflows/windows-release.yml]
+    paths: [src/**, windows/**, package.json, package-lock.json, .env.example, Joana.cmd, .github/workflows/windows-release.yml]
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# One run at a time, so a late run never uploads an older Joana.cmd
+# One run at a time, so a late run never uploads an older zip
 concurrency:
   group: windows-release
   cancel-in-progress: false
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    # Git Bash on the Windows runner, so the publish script stays as it was
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-      - name: Publish Joana.cmd
+      - uses: actions/setup-node@v4
+        with:
+          # same as setup.ps1, so the native add-ons match
+          node-version: 22.23.5
+          cache: npm
+      - run: npm ci
+      - run: npm run build:windows
+      # the smoke test below imports only packages, so check the bundles exist
+      - run: test -f dist/windows/bot.mjs -a -f dist/windows/setup.mjs
+      - name: Install production packages
+        run: cd dist/windows && npm ci --omit=dev
+      # onnxruntime-node ships binaries for every platform, about 300 MB; users need only Windows x64, about 66 MB
+      - name: Drop the onnxruntime-node binaries for other platforms
+        run: cd dist/windows/node_modules/onnxruntime-node/bin/napi-v6 && find . -mindepth 1 -maxdepth 1 ! -name win32 -exec rm -rf {} + && find win32 -mindepth 1 -maxdepth 1 ! -name x64 -exec rm -rf {} +
+      # the native add-ons must load on this runner, or users would get a broken zip
+      - name: Smoke test native add-ons
+        run: cd dist/windows && node --input-type=module -e "await import('sherpa-onnx-node'); await import('@discordjs/opus'); await import('onnxruntime-node')"
+      # bsdtar, since Git Bash may ship GNU tar, which cannot write zip; .env.example is a dotfile, so the glob skips it
+      - name: Zip the bot
+        run: cd dist/windows && /c/Windows/System32/tar.exe -a -cf ../../joana-windows.zip .env.example *
+      - name: Publish Joana.cmd and the zip
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view windows > /dev/null 2>&1; then
-            gh release upload windows Joana.cmd --clobber
+            gh release upload windows Joana.cmd joana-windows.zip --clobber
           else
-            gh release create windows Joana.cmd --title "Joana for Windows" --latest \
+            gh release create windows Joana.cmd joana-windows.zip --title "Joana for Windows" --latest \
               --notes "Download Joana.cmd into an empty folder and double-click it. See the README section \"Windows without Docker\"."
           fi
           # latest/download follows the Latest release, so keep it on this one

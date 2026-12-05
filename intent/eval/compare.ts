@@ -1,6 +1,7 @@
 // Compares the word list, the model, and both together on phrases.json. Run it with `npm run compare`.
 import { readFileSync } from 'node:fs';
-import { INTENT_COMMANDS, INTENT_MIN_CONFIDENCE, INTENT_URL } from '../../src/consts.ts';
+import { INTENT_COMMANDS, INTENT_MIN_CONFIDENCE } from '../../src/consts.ts';
+import { intentModel } from '../../src/intentModel/client.ts';
 import { readIntent } from '../../src/intent.ts';
 import { parseCommand } from '../../src/parse.ts';
 
@@ -15,9 +16,7 @@ interface Score { total: number; right: number; talk: number; falseHits: number 
 async function askModel({ text, paused }: Phrase) {
   const unwanted = paused ? 'pause' : 'resume';
   const labels = Object.keys(LABELS).filter((label) => LABELS[label] !== unwanted);
-  const response = await fetch(INTENT_URL, { method: 'POST', body: JSON.stringify({ text, labels }) });
-  if (!response.ok) throw new Error(`Intent service answered ${response.status}`);
-  const { label, confidence } = await response.json() as { label: string; confidence: number };
+  const { label, confidence } = await intentModel.classify(text, labels);
   return { name: confidence < MIN_CONFIDENCE ? undefined : LABELS[label], note: `${label} ${confidence.toFixed(2)}` };
 }
 
@@ -60,3 +59,4 @@ console.info = (text: string) => void process.stdout.write(`${text}\n`);
 console.info(['set', ...Object.keys(ways)].map((cell) => cell.padEnd(22)).join(''));
 for (const [set, row] of Object.entries(table)) console.info([set, ...Object.values(row)].map((cell) => cell.padEnd(22)).join(''));
 console.info(`\nWrong answers:\n${wrong.join('\n')}`);
+await intentModel.stop();

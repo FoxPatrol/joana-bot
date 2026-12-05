@@ -1,8 +1,9 @@
 import { ActivityType, Client, Events, GatewayIntentBits } from 'discord.js';
 import { handleCommand } from './commands.ts';
 import { TEXT } from './consts.ts';
+import { intentModel } from './intentModel/client.ts';
 import { status } from './player.ts';
-import { DISCORD_TOKEN } from './settings.ts';
+import { DISCORD_TOKEN, USE_INTENT } from './settings.ts';
 import { loadTranscriber } from './transcribe.ts';
 import { leaveIfAlone } from './voice.ts';
 
@@ -48,6 +49,8 @@ client.on(Events.MessageCreate, async (message) => {
   }
 });
 
+// The intent model loads in its own thread, so it can load while the speech model does.
+if (USE_INTENT) intentModel.start();
 // Loading the speech model takes a while and blocks, so it must not happen while music plays.
 await loadTranscriber();
 await client.login(DISCORD_TOKEN);

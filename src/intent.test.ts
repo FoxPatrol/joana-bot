@@ -3,6 +3,7 @@ import { test, type TestContext } from 'node:test';
 import {
   INTENT_MIN_CONFIDENCE,
   INTENT_PLAY_MIN_CONFIDENCE,
+  INTENT_TIMEOUT_MS,
   OTHER_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
@@ -10,6 +11,7 @@ import {
   SKIP_COMMAND,
   STOP_COMMAND,
 } from './consts.ts';
+import { intentModel } from './intentModel/client.ts';
 import { readIntent } from './intent.ts';
 import type { SpokenCommand, SpokenName } from './types.ts';
 
@@ -25,8 +27,7 @@ const PT_YOUNG_BLOOD_TEXT = 'Joana, podes adicionar a música young blood?';
 const PT_YOUNG_BLOOD_RULE_QUERY = 'a música young blood';
 const HIGH_CONFIDENCE = 0.9;
 const CONFIDENCE_GAP = 0.01;
-const SERVER_ERROR_STATUS = 500;
-const FETCH_ERROR_MESSAGE = 'connection refused';
+const MODEL_ERROR_MESSAGE = 'model not loaded';
 const PLAYING = false;
 const PAUSED = true;
 
@@ -43,15 +44,15 @@ function quiet(t: TestContext) {
   t.mock.method(console, 'error', () => {});
 }
 
-// Replaces fetch, so the intent service answers with this label, confidence and song (none unless given).
+// Replaces the model, so it answers with this label, confidence and song (none unless given).
 function answerWith(t: TestContext, label: string, confidence: number, song: string | null = null) {
-  return t.mock.method(globalThis, 'fetch', async () => Response.json({ label, confidence, song }));
+  return t.mock.method(intentModel, 'classify', async () => ({ label, confidence, song }));
 }
 
-// The JSON body that readIntent sent to the service.
-function sentBody(fetch: ReturnType<typeof answerWith>) {
-  const [, init] = fetch.mock.calls[0].arguments as [string, RequestInit];
-  return JSON.parse(init.body as string) as { text: string; labels: string[] };
+// The labels that readIntent asked the model about.
+function sentLabels(classify: ReturnType<typeof answerWith>) {
+  const [, labels] = classify.mock.calls[0].arguments as [string, string[]];
+  return labels;
 }
 
 const LABEL_CASES: { label: string; command: SpokenName | undefined; paused?: boolean }[] = [
@@ -137,10 +138,10 @@ const ADDRESSED_CASES = [
 for (const { text, addressed } of ADDRESSED_CASES) {
   test(`"${text}" ${addressed ? 'sends a request' : 'sends no request and gives nothing'}`, async (t) => {
     quiet(t);
-    // The service would answer with a command, so a missing result shows that no request was made.
-    const fetch = answerWith(t, OTHER_SONG, HIGH_CONFIDENCE);
+    // The model would answer with a command, so a missing result shows that no request was made.
+    const classify = answerWith(t, OTHER_SONG, HIGH_CONFIDENCE);
     const command = await readIntent(text, PLAYING);
-    assert.equal(fetch.mock.callCount(), addressed ? 1 : 0);
+    assert.equal(classify.mock.callCount(), addressed ? 1 : 0);
     assert.deepEqual(command, addressed ? { name: OTHER_COMMAND } : undefined);
   });
 }
@@ -153,23 +154,25 @@ const PAUSE_STATE_CASES = [
 for (const { state, paused, included, left } of PAUSE_STATE_CASES) {
   test(`while ${state}, the labels include ${included} and leave out ${left}`, async (t) => {
     quiet(t);
-    const fetch = answerWith(t, EVERYDAY_CONVERSATION, HIGH_CONFIDENCE);
+    const classify = answerWith(t, EVERYDAY_CONVERSATION, HIGH_CONFIDENCE);
     await readIntent(ADDRESSED_TEXT, paused);
-    const { labels } = sentBody(fetch);
+    const labels = sentLabels(classify);
     assert.ok(labels.includes(included));
     assert.ok(!labels.includes(left));
   });
 }
 
-const FAILURE_CASES: { name: string; answer: () => Promise<Response> }[] = [
-  { name: 'the request rejects', answer: async () => { throw new Error(FETCH_ERROR_MESSAGE); } },
-  { name: 'the service answers 500', answer: async () => new Response(null, { status: SERVER_ERROR_STATUS }) },
-];
+test('a rejected model call gives nothing without throwing', async (t) => {
+  quiet(t);
+  t.mock.method(intentModel, 'classify', async () => { throw new Error(MODEL_ERROR_MESSAGE); });
+  assert.deepEqual(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
+});
 
-for (const { name, answer } of FAILURE_CASES) {
-  test(`${name}, so it gives nothing without throwing`, async (t) => {
-    quiet(t);
-    t.mock.method(globalThis, 'fetch', answer);
-    assert.deepEqual(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
-  });
-}
+test('an answer that never comes gives nothing after the timeout', async (t) => {
+  quiet(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  t.mock.method(intentModel, 'classify', () => new Promise<never>(() => {}));
+  const command = readIntent(ADDRESSED_TEXT, PLAYING);
+  t.mock.timers.tick(INTENT_TIMEOUT_MS);
+  assert.deepEqual(await command, undefined);
+});

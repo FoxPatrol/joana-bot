@@ -27,6 +27,7 @@ import {
   STOP_COMMAND,
   YOUTUBE_WATCH_URL,
 } from './consts.ts';
+import { intentModel } from './intentModel/client.ts';
 import { optIn } from './listen.ts';
 import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
 import type { Track, TrackInfo } from './types.ts';
@@ -131,11 +132,11 @@ function recorder() {
   return { posts, post: (text: string) => void posts.push(text) };
 }
 
-// Replaces fetch, so the intent service answers with this label and confidence. `during` runs first.
+// Replaces the model, so it answers with this label and confidence. `during` runs first.
 function answerWith(t: TestContext, label: string, confidence: number, during?: () => void) {
-  return t.mock.method(globalThis, 'fetch', async () => {
+  return t.mock.method(intentModel, 'classify', async () => {
     during?.();
-    return Response.json({ label, confidence });
+    return { label, confidence, song: null };
   });
 }
 

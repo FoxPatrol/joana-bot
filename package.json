@@ -5,27 +5,32 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.18.0"
   },
   "scripts": {
-    "start": "docker compose --profile intent-true up --build --detach",
-    "dev": "docker compose --profile intent-true up --build --watch",
-    "stop": "docker compose --profile '*' down",
+    "start": "docker compose up --build --detach",
+    "dev": "docker compose up --build --watch",
+    "stop": "docker compose down --remove-orphans",
     "check": "tsc --noEmit",
-    "test": "INTENT=true tsx --test src/*.test.ts bench/*.test.ts windows/*.test.ts",
+    "build:windows": "tsx windows/build.ts",
+    "test": "tsx --test src/*.test.ts bench/*.test.ts windows/*.test.ts",
     "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts",
-    "compare": "docker compose run --rm --no-deps --env INTENT=true --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts"
+    "compare": "INTENT=true docker compose run --build --rm --env INTENT=true --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts",
+    "intent:export": "docker build --tag joana-intent ./intent && mkdir -p models/intent && docker run --rm --network none --user \"$(id -u):$(id -g)\" --volume ./intent/model:/model:ro --volume ./intent/eval/phrases.json:/phrases.json:ro --volume ./models/intent:/out joana-intent python export.py"
   },
   "dependencies": {
     "@discordjs/opus": "^0.11.0",
     "@discordjs/voice": "^0.19.2",
+    "@huggingface/tokenizers": "^0.2.0",
     "discord.js": "^14.28.1",
+    "onnxruntime-node": "^1.31.1",
     "sherpa-onnx-node": "^2.0.3",
     "transcribe-cpp": "^0.5.2",
     "tsx": "^4.23.15"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }

@@ -51,8 +51,9 @@ export async function unpack(archive: string, folder: string, strip: number, pat
   await run(TAR_COMMAND, [TAR_EXTRACT_FLAG, archive, TAR_DIR_FLAG, folder, `${TAR_STRIP_FLAG}${strip}`, ...patterns]);
 }
 
-export async function downloadMissing(dataFolder: string, onProgress: (name: string, received: number, total: number) => void): Promise<void> {
-  for (const item of DOWNLOADS) {
+export async function downloadMissing(dataFolder: string, onProgress: (name: string, received: number, total: number) => void, useIntent: boolean): Promise<void> {
+  // The intent model is skipped with INTENT=false, as the bot then does not load it
+  for (const item of DOWNLOADS.filter((download) => useIntent || !download.intent)) {
     const target = join(dataFolder, item.file);
     if (existsSync(target)) continue;
     const progress = (received: number, total: number) => onProgress(item.name, received, total);

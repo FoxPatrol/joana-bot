@@ -106,16 +106,24 @@ test('download rejects and leaves no file when the connection drops mid-body', a
   assert.equal(existsSync(`${dest}${PART_SUFFIX}`), false);
 });
 
-test('downloadMissing makes no request when every file already exists', async (t) => {
-  const dataFolder = await tempFolder(t);
-  for (const item of DOWNLOADS) {
-    const target = join(dataFolder, item.file);
-    await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, EXISTING_CONTENT);
-  }
-  const calls: unknown[] = [];
+// With the intent model off, its files are not needed, so only the others are put in place.
+const MISSING_CASES = [
+  { name: 'every file already exists', useIntent: true, present: DOWNLOADS },
+  { name: 'the intent model is off and every other file exists', useIntent: false, present: DOWNLOADS.filter((item) => !item.intent) },
+];
 
-  await downloadMissing(dataFolder, (...args) => calls.push(args));
+for (const { name, useIntent, present } of MISSING_CASES) {
+  test(`downloadMissing makes no request when ${name}`, async (t) => {
+    const dataFolder = await tempFolder(t);
+    for (const item of present) {
+      const target = join(dataFolder, item.file);
+      await mkdir(dirname(target), { recursive: true });
+      await writeFile(target, EXISTING_CONTENT);
+    }
+    const calls: unknown[] = [];
 
-  assert.deepEqual(calls, []);
-});
+    await downloadMissing(dataFolder, (...args) => calls.push(args), useIntent);
+
+    assert.deepEqual(calls, []);
+  });
+}
