@@ -1,61 +1,111 @@
-# joana-bot
+<p align="center">
+  <img src="avatar-red.png" alt="Joana bot icon" width="160">
+</p>
 
-A Discord music bot controlled by voice. It plays music through spoken commands and typed ones such as `!play`. [PLAN.md](PLAN.md) holds the design.
+<h1 align="center">Joana</h1>
+
+<p align="center">A Discord music bot you control with your voice, in English or Portuguese.</p>
+
+Say "Joana, play Africa by Toto" in a voice channel and she plays it. Pause, skip and queue songs without typing. Typed commands such as `!play` work too.
+
+Speech becomes text on your own machine. Audio never leaves it and is never saved.
+
+## Requirements
+
+You need Docker with Compose. No GPU is needed. Everything runs on the CPU.
+
+| Part                                    | CPU                                       | RAM                      | Disk                  |
+| --------------------------------------- | ----------------------------------------- | ------------------------ | --------------------- |
+| Bot (Node, ffmpeg, yt-dlp)              | Low, ffmpeg only while music plays        | ~0.1 GB                  | ~1.8 GB               |
+| Parakeet, the speech-to-text model      | 2 threads, while people talk              | ~0.85 GB                 | ~0.7 GB               |
+| GLiNER, the intent model (with PyTorch) | 2 cores, only for unusual phrases         | 1.6 GB, 2.8 GB at start  | ~4 GB                 |
+| Saved songs                             | none                                      | none                     | Grows with each song  |
+| **Total**                               | **4 cores**                               | **4 GB or more**         | **10 GB or more**     |
+
+Measured on an Intel i5-12400F with one Discord server. More busy servers need more CPU.
 
 ## Setup
 
-Requires Docker with Compose. The type check and tests also need Node 22.12 or newer.
-
-1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Under **Bot**, reset and copy the token. Under **Privileged Gateway Intents**, turn on **Message Content Intent**, which the bot needs to read commands such as `!play`. Without it the bot cannot log in.
-2. Invite the bot, replacing `APP_ID` with your application ID:
-   `https://discord.com/oauth2/authorize?client_id=1578399867053543537&scope=bot&permissions=3148800`
-   (View Channels, Send Messages, Connect, Speak)
-3. Run it:
+1. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Under **Bot**, reset and copy the token. Under **Privileged Gateway Intents**, turn on **Message Content Intent**. Without it the bot cannot log in.
+2. Invite the bot to your server. Replace `APP_ID` with your application ID:
+   `https://discord.com/oauth2/authorize?client_id=APP_ID&scope=bot&permissions=3148800`
+   This gives it View Channels, Send Messages, Connect and Speak.
+3. Start it:
 
    ```sh
    cp .env.example .env   # then paste the token into .env
-   docker compose up --build --watch
+   npm start
    ```
 
-4. Join a voice channel and type `!play` with a song name.
+   The first build downloads about 6 GB and takes a few minutes.
 
-Songs come from the `music/` folder first, matched by filename, then from YouTube. `!play` also takes a YouTube link. Live videos and videos over an hour are refused.
+4. Join a voice channel and type `!join`, or `!play` with a song name.
 
-Each YouTube song is saved in a Docker volume, so it is downloaded once and later requests such as "pokerface" or "poker lady gaga" find the saved copy. `docker compose down --volumes` deletes all saved songs.
+> **Intent model:** the trained intent model is not in this repo. Without it the `intent` container fails to start. The bot still works, but it only understands the fixed phrases listed below.
 
-If YouTube songs stop working, run the start command again. It fetches the latest `yt-dlp`, the tool that reads YouTube. Using it breaks YouTube's terms, so keep this bot private.
+## Talking to Joana
 
-## Listening
-
-The bot listens for "Joana" from everyone in its voice channel, and posts a notice saying so when it joins. Say the name and the command in one breath:
+She listens to everyone in her voice channel and posts a notice when she joins. Say her name and the command in one breath:
 
 - "Joana, play Africa by Toto"
 - "Joana, pause", "resume", "skip" or "stop"
-- In Portuguese: "Joana, toca Garota de Ipanema", "pausa", "continua", "próxima" or "para a música"
+- "Joana, remove Africa", "Joana, remove last one"
+- "Joana, leave"
+- In Portuguese: "Joana, toca Garota de Ipanema", "pausa", "continua", "próxima", "para a música", "sai do canal"
 
-You can also just tell it what you want while a song plays, such as "Joana, I hate this song" or "Joana, no more music". A small model on your machine guesses what you mean. It is right about 4 times in 5, see [docs/intent-model.md](docs/intent-model.md).
+With the intent model you can also just say what you want, such as "Joana, I hate this song" or "Joana, no more music". It guesses right about 4 times in 5.
 
-Say English song titles with the English "play". In a Portuguese sentence the bot usually misspells them.
+Tips:
 
-The bot posts what it did, such as the song it plays or adds to the queue. If it heard its name but no command, it posts nothing. A song that should start right away but is not saved yet takes about 10 seconds to download, and the message says so.
-
-Its log shows what each person says, with their name. It checks after each half second of speech, and prints the phrase again when its words change. `npm run dev` shows the log, and so does `docker compose logs --follow`. Docker keeps the last 1 MB of it.
-
-Speech is turned into text inside the bot's container. Phrases it does not recognize go to a second container on the same machine, which works out what they mean. Audio is never saved. Only commands leave the machine: their results are posted in the Discord text channel, and songs are looked up on YouTube. `!listen off` stops it listening to you, and keeps you out of the log, until you use `!listen on` or the bot restarts.
+- Say English song titles with the English "play". In a Portuguese sentence she usually misspells them.
+- She posts what she did, such as the song she plays or queues. If she heard her name but no command, she posts nothing.
+- A new song from YouTube takes about 10 seconds to download the first time.
 
 ## Typed commands
 
-Type these in any text channel the bot can see: `!join`, `!leave`, `!play <song or YouTube link>`, `!pause`, `!resume`, `!skip`, `!stop`, `!queue`, `!listen on`, `!listen off` and `!help`. The bot ignores all other messages, and never logs or saves them.
+Type these in any text channel the bot can see:
+
+| Command                         | Short   | What it does                                       |
+| ------------------------------- | ------- | -------------------------------------------------- |
+| `!join`                         | `!j`    | Join your voice channel                            |
+| `!play <song, artist or link>`  | `!p`    | Play a song, or add it to the queue                |
+| `!pause`                        | `!ps`   | Pause the music                                    |
+| `!resume`                       |         | Resume the music                                   |
+| `!skip`                         | `!s`    | Skip to the next song                              |
+| `!stop`                         | `!st`   | Stop the music and clear the queue                 |
+| `!queue`                        | `!q`    | Show what plays next                               |
+| `!remove <number>`              | `!rm`   | Remove that song from the queue, 0 skips this one  |
+| `!listen on` / `!listen off`    | `!l`    | Let the bot hear you, or not                       |
+| `!leave`                        | `!dc`   | Leave the voice channel                            |
+| `!help`                         |         | Show this list in Discord                          |
+
+The bot ignores all other messages, and never logs or saves them.
+
+## Where songs come from
+
+1. The `music/` folder, matched by file name. Put your own files there.
+2. YouTube. `!play` also takes a YouTube link. Live videos and videos over an hour are refused.
+
+Each YouTube song is saved once, so later requests such as "pokerface" or "poker lady gaga" find the saved copy. `docker compose down --volumes` deletes all saved songs.
+
+If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-dlp`. Using it breaks YouTube's terms, so keep this bot private.
+
+## Privacy
+
+- Speech is turned into text inside the bot's container. Audio is never saved.
+- The log shows what each person says, with their name. Docker keeps only the last 1 MB of it.
+- Only commands leave your machine: results are posted in Discord, and songs are searched on YouTube.
+- `!listen off` stops the bot listening to you and keeps you out of the log, until you use `!listen on` or the bot restarts.
 
 ## Running
 
-| Command                              | Shortcut      | What it does                                                                 |
-| ------------------------------------ | ------------- | ---------------------------------------------------------------------------- |
-| `docker compose up --build --watch`  | `npm run dev` | Development: shows the log, restarts on edits to `src/`, and Ctrl+C stops it |
-| `docker compose up --build --detach` | `npm start`   | Deployed: runs in the background, and restarts after a crash or reboot       |
-| `docker compose down`                | `npm stop`    | Stops and removes the bot                                                    |
-| `docker compose logs --follow`       |               | Shows the log of a deployed bot                                              |
+| Command         | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `npm start`     | Run in the background. Restarts after a crash or reboot              |
+| `npm stop`      | Stop and remove the bot                                              |
+| `npm run dev`   | Show the log and restart on code edits. Ctrl+C stops it              |
+| `docker compose logs --follow` | Show the log of a running bot                         |
 
-Run the start command again after changing `.env`.
+Run `npm start` again after changing `.env`.
 
-`npm ci` installs what the checks need. `npm run check` checks types, and `npm test` runs the tests.
+For developers: [PLAN.md](PLAN.md) holds the design, and `docs/` explains each part. `npm ci`, then `npm run check` checks types and `npm test` runs the tests.
