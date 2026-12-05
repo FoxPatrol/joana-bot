@@ -4,6 +4,7 @@ music/*
 !music/.gitkeep
 cache/
 /models/
+/intent/model/
 bench/voice/take.wav
 __pycache__/
 .claude/.session-edits/

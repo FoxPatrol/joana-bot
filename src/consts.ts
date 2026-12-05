@@ -182,18 +182,16 @@ export const INTENT_TIMEOUT_MS = 3_000;
 // Below this it was mostly wrong in tests.
 export const INTENT_MIN_CONFIDENCE = 0.25;
 export const INTENT_CONFIDENCE_DECIMALS = 2;
-// The wording decides how well the model does, and the labels without a command catch ordinary talk.
+// The labels are the ones the local model in intent/model was trained on, so changing them needs retraining.
 export const INTENT_COMMANDS: Record<string, SpokenName | undefined> = {
-  change_song: OTHER_COMMAND,
-  bad_song: OTHER_COMMAND,
-  pause_music: PAUSE_COMMAND,
-  resume_music: RESUME_COMMAND,
-  stop_music: STOP_COMMAND,
-  shut_up: STOP_COMMAND,
-  enough_music: STOP_COMMAND,
-  good_song: undefined,
-  unrelated_conversation: undefined,
-  talking_about_a_person: undefined,
+  // The model cannot give the song name, so only the word list plays songs. The label keeps such phrases away from the others.
+  "play a specific song or artist": undefined,
+  "play a different song": OTHER_COMMAND,
+  "skip to the next song": SKIP_COMMAND,
+  "pause the music": PAUSE_COMMAND,
+  "resume the music": RESUME_COMMAND,
+  "stop the music": STOP_COMMAND,
+  "everyday conversation": undefined,
 };
 
 function trackName(track: TrackInfo) {

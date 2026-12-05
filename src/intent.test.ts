@@ -5,6 +5,7 @@ import {
   OTHER_COMMAND,
   PAUSE_COMMAND,
   RESUME_COMMAND,
+  SKIP_COMMAND,
   STOP_COMMAND,
 } from './consts.ts';
 import { readIntent } from './intent.ts';
@@ -23,16 +24,13 @@ const FETCH_ERROR_MESSAGE = 'connection refused';
 const PLAYING = false;
 const PAUSED = true;
 
-const CHANGE_SONG = 'change_song';
-const BAD_SONG = 'bad_song';
-const PAUSE_MUSIC = 'pause_music';
-const RESUME_MUSIC = 'resume_music';
-const STOP_MUSIC = 'stop_music';
-const SHUT_UP = 'shut_up';
-const ENOUGH_MUSIC = 'enough_music';
-const GOOD_SONG = 'good_song';
-const UNRELATED_CONVERSATION = 'unrelated_conversation';
-const TALKING_ABOUT_A_PERSON = 'talking_about_a_person';
+const OTHER_SONG = 'play a different song';
+const SKIP_SONG = 'skip to the next song';
+const PAUSE_MUSIC = 'pause the music';
+const RESUME_MUSIC = 'resume the music';
+const STOP_MUSIC = 'stop the music';
+const PLAY_SPECIFIC_SONG = 'play a specific song or artist';
+const EVERYDAY_CONVERSATION = 'everyday conversation';
 
 function quiet(t: TestContext) {
   t.mock.method(console, 'log', () => {});
@@ -51,16 +49,13 @@ function sentBody(fetch: ReturnType<typeof answerWith>) {
 }
 
 const LABEL_CASES: { label: string; command: SpokenName | undefined; paused?: boolean }[] = [
-  { label: CHANGE_SONG, command: OTHER_COMMAND },
-  { label: BAD_SONG, command: OTHER_COMMAND },
+  { label: OTHER_SONG, command: OTHER_COMMAND },
+  { label: SKIP_SONG, command: SKIP_COMMAND },
   { label: PAUSE_MUSIC, command: PAUSE_COMMAND },
   { label: RESUME_MUSIC, command: RESUME_COMMAND, paused: PAUSED },
   { label: STOP_MUSIC, command: STOP_COMMAND },
-  { label: SHUT_UP, command: STOP_COMMAND },
-  { label: ENOUGH_MUSIC, command: STOP_COMMAND },
-  { label: GOOD_SONG, command: undefined },
-  { label: UNRELATED_CONVERSATION, command: undefined },
-  { label: TALKING_ABOUT_A_PERSON, command: undefined },
+  { label: PLAY_SPECIFIC_SONG, command: undefined },
+  { label: EVERYDAY_CONVERSATION, command: undefined },
 ];
 
 for (const { label, command, paused = PLAYING } of LABEL_CASES) {
@@ -96,7 +91,7 @@ for (const { text, addressed } of ADDRESSED_CASES) {
   test(`"${text}" ${addressed ? 'sends a request' : 'sends no request and gives nothing'}`, async (t) => {
     quiet(t);
     // The service would answer with a command, so a missing result shows that no request was made.
-    const fetch = answerWith(t, BAD_SONG, HIGH_CONFIDENCE);
+    const fetch = answerWith(t, OTHER_SONG, HIGH_CONFIDENCE);
     const command = await readIntent(text, PLAYING);
     assert.equal(fetch.mock.callCount(), addressed ? 1 : 0);
     assert.equal(command, addressed ? OTHER_COMMAND : undefined);
@@ -111,7 +106,7 @@ const PAUSE_STATE_CASES = [
 for (const { state, paused, included, left } of PAUSE_STATE_CASES) {
   test(`while ${state}, the labels include ${included} and leave out ${left}`, async (t) => {
     quiet(t);
-    const fetch = answerWith(t, GOOD_SONG, HIGH_CONFIDENCE);
+    const fetch = answerWith(t, EVERYDAY_CONVERSATION, HIGH_CONFIDENCE);
     await readIntent(ADDRESSED_TEXT, paused);
     const { labels } = sentBody(fetch);
     assert.ok(labels.includes(included));

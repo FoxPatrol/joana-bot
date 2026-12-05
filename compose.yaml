@@ -37,6 +37,9 @@ services:
     mem_limit: 3g
     cpus: 2
     logging: *small-log
+    # The trained model is kept only on this machine and replaces the one in the image.
+    volumes:
+      - ./intent/model:/model:ro
     networks:
       - intent
 

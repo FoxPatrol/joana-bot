@@ -6,11 +6,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Copy of INTENT_COMMANDS in src/consts.ts.
+# Copy of INTENT_COMMANDS in src/consts.ts, with the play label named "play" here.
 LABELS = {
-    "change_song": "other", "bad_song": "other", "pause_music": "pause", "resume_music": "resume",
-    "stop_music": "stop", "shut_up": "stop", "enough_music": "stop",
-    "good_song": "none", "unrelated_conversation": "none", "talking_about_a_person": "none",
+    "play a specific song or artist": "play", "play a different song": "other", "skip to the next song": "skip",
+    "pause the music": "pause", "resume the music": "resume", "stop the music": "stop",
+    "everyday conversation": "none",
 }
 BOT_LIMIT = 0.25
 LIMITS = (BOT_LIMIT, 0.4, 0.5, 0.6, 0.7)

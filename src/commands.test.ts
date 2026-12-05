@@ -63,7 +63,7 @@ const SKIPPED_CURRENT = 'Skipped **Current**.';
 const SKIPPED_CURRENT_WITH_LINK = `Skipped **Current** (<${CURRENT_LINK}>).`;
 const DOWNLOADING_RELATED = `Now playing: **${RELATED_TITLE}** by ${RELATED_ARTIST} - downloading music, will start in a few seconds.`;
 const MODEL_CONFIDENCE = 0.9;
-const BAD_SONG_LABEL = 'bad_song';
+const OTHER_SONG_LABEL = 'play a different song';
 const BAD_SONG_TEXT = 'Joana, this song is bad';
 const OTHER_TEXT = 'Joana, put something else.';
 
@@ -306,7 +306,7 @@ test('a phrase with no command pattern skips the song when the model hears a bad
   quiet(t);
   const connection = await connectionFor(t);
   playerFor(connection).current = CURRENT_TRACK;
-  answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE);
+  answerWith(t, OTHER_SONG_LABEL, MODEL_CONFIDENCE);
   const { posts, post } = recorder();
   await handleSpoken(connection, BAD_SONG_TEXT, post);
   assert.deepEqual(posts, [SKIPPED_CURRENT]);
@@ -315,7 +315,7 @@ test('a phrase with no command pattern skips the song when the model hears a bad
 test('a phrase with no command pattern makes no request and posts nothing when nothing plays', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
-  const fetch = answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE);
+  const fetch = answerWith(t, OTHER_SONG_LABEL, MODEL_CONFIDENCE);
   const { posts, post } = recorder();
   await handleSpoken(connection, BAD_SONG_TEXT, post);
   assert.equal(fetch.mock.callCount(), 0);
@@ -372,7 +372,7 @@ test('a song that changes while the model answers is not skipped', async (t) => 
   const connection = await connectionFor(t);
   const player = playerFor(connection);
   player.current = CURRENT_TRACK;
-  answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE, () => {
+  answerWith(t, OTHER_SONG_LABEL, MODEL_CONFIDENCE, () => {
     player.current = NEW_TRACK;
   });
   const { posts, post } = recorder();
