@@ -18,7 +18,7 @@ A Windows user downloads only `Joana.cmd` from the `windows` GitHub release into
 ## How it works
 **Build (GitHub Actions, Windows runner).** `.github/workflows/windows-release.yml` runs on pushes to `main` that change the bot, the Windows files or the packages, and by hand. With the same pinned Node as `setup.ps1`:
 1. `npm run build:windows` runs `windows/build.ts`: esbuild bundles `src/index.ts` into `bot.mjs`, `windows/setup.ts` into `setup.mjs`, and the intent model's worker into `intentWorker.mjs` in `dist/windows`, and copies in `setup.ps1`, `.env.example` and the package files. Packages stay external, since native add-ons cannot be bundled. Code splitting keeps each speech model's `import()` lazy, so Voxtral's `transcribe-cpp` is not loaded at start.
-2. `npm ci --omit=dev` in `dist/windows` installs the Windows builds of the native packages. `onnxruntime-node` ships binaries for every platform (about 300 MB), so all but `win32/x64` are deleted.
+2. `npm ci --omit=dev` in `dist/windows` installs the Windows builds of the native packages. `onnxruntime-node` ships binaries for every platform (about 300 MB), so all but `win32/x64` are deleted. Its `onnxruntime.dll` (1.31) is then copied over the one in `sherpa-onnx-win-x64` (1.28): Windows loads one DLL of a name per process, and the bot loads sherpa first, so onnxruntime-node would get the old one and fail with "The operating system cannot run %1".
 3. Checks that `bot.mjs` and `setup.mjs` exist, and a smoke test imports `sherpa-onnx-node`, `@discordjs/opus` and `onnxruntime-node`.
 4. `dist/windows` is zipped flat into `joana-windows.zip`, and both it and `Joana.cmd` are uploaded to the `windows` release, which is kept marked Latest.
 
@@ -44,6 +44,7 @@ A Windows user downloads only `Joana.cmd` from the `windows` GitHub release into
 
 ## Invariants and contracts
 - **`.env` sits next to `Joana.cmd`**, outside `joana\`, so deleting `joana\` to update keeps the token. `setup.ps1` requires `-EnvFile`, so it never falls back to a `.env` inside `joana\`. Everything else lives in `joana\`: `node\`, `node_modules\`, `bin\`, `models\speech`, `models\intent`, `cache\`, `music\`, `downloads\`. The bot's relative paths work because the script runs from `joana\`.
+- **One `onnxruntime.dll`.** sherpa runs on onnxruntime-node's newer DLL, which works only while ONNX Runtime keeps the older C API. After upgrading either package, the smoke test catches a load failure, but not wrong transcripts: check one clip.
 - **One Node version.** `node-version` in the workflow and `$NodeVersion` in `setup.ps1` must match, so the native packages CI installs fit the Node the user gets.
 - **The marker file proves a download is complete.** It must be the last file to land in its folder. Same for `node\` and `joana\`: the stage folder is renamed last.
 - **The speech model is Parakeet.** Without `IMAGE_SPEECH_MODEL`, `src/settings.ts` picks `parakeet`, the only model downloaded here.

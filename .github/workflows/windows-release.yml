@@ -39,7 +39,11 @@ jobs:
       # onnxruntime-node ships binaries for every platform, about 300 MB; users need only Windows x64, about 66 MB
       - name: Drop the onnxruntime-node binaries for other platforms
         run: cd dist/windows/node_modules/onnxruntime-node/bin/napi-v6 && find . -mindepth 1 -maxdepth 1 ! -name win32 -exec rm -rf {} + && find win32 -mindepth 1 -maxdepth 1 ! -name x64 -exec rm -rf {} +
-      # the native add-ons must load on this runner, or users would get a broken zip
+      # Windows loads one onnxruntime.dll per process: sherpa's 1.28 loads first and breaks onnxruntime-node
+      # ("The operating system cannot run %1"). ONNX Runtime keeps its older C API working, so sherpa runs on the newer one
+      - name: Give sherpa the onnxruntime.dll of onnxruntime-node
+        run: cp dist/windows/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/onnxruntime.dll dist/windows/node_modules/sherpa-onnx-win-x64/onnxruntime.dll
+      # the native add-ons must load on this runner, in the bot's order (sherpa first), or users would get a broken zip
       - name: Smoke test native add-ons
         run: cd dist/windows && node --input-type=module -e "await import('sherpa-onnx-node'); await import('@discordjs/opus'); await import('onnxruntime-node')"
       # bsdtar, since Git Bash may ship GNU tar, which cannot write zip; .env.example is a dotfile, so the glob skips it
