@@ -47,6 +47,8 @@ const DOWNLOADING_AFRICA = 'Now playing: **Africa** - downloading music, will st
 const QUEUED_AFRICA = 'Added **Africa** to the queue.';
 const NOT_FOUND_AFRICA = "I couldn't find \"Africa by Toto\", or it is live or longer than an hour.";
 const PAUSED = 'Paused.';
+const LEFT_TEXT = 'Left the voice channel.';
+const LEAVE_TEXT = 'Joana, leave.';
 const UNJOINABLE_CHANNEL_NAME = 'Lobby';
 const TYPED_PLAY_AFRICA = `!${PLAY_COMMAND} Africa`;
 const TYPED_LISTEN_UNKNOWN = `!${LISTEN_COMMAND} maybe`;
@@ -286,6 +288,15 @@ test('a spoken pause pauses the playing track and posts only that it paused', as
   await handleSpoken(connection, PAUSE_TEXT, post);
   assert.equal(player.audio.state.status, AudioPlayerStatus.Paused);
   assert.deepEqual(posts, [PAUSED]);
+});
+
+test('a spoken leave destroys the connection and posts that it left', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, LEAVE_TEXT, post);
+  assert.equal(connection.state.status, VoiceConnectionStatus.Destroyed);
+  assert.deepEqual(posts, [LEFT_TEXT]);
 });
 
 const PLAY_CASES: {

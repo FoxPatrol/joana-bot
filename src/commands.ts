@@ -1,4 +1,4 @@
-import { AudioPlayerStatus, getVoiceConnection, type VoiceConnection } from '@discordjs/voice';
+import { AudioPlayerStatus, getVoiceConnection, VoiceConnectionStatus, type VoiceConnection } from '@discordjs/voice';
 import type { Message, VoiceBasedChannel } from 'discord.js';
 import {
   HELP_COMMAND,
@@ -192,6 +192,12 @@ export async function handleSpoken(
   if (!command) return;
   // Tells the speaker the command was heard, before any slow lookup.
   await blip(connection);
+  if (command.name === LEAVE_COMMAND) {
+    // !leave or a kick may have destroyed it during the blip, and destroying twice throws.
+    if (connection.state.status !== VoiceConnectionStatus.Destroyed) connection.destroy();
+    post(TEXT.left);
+    return;
+  }
   if (command.name === PLAY_COMMAND) {
     await request(guildId, command.query, false, post, () => spokenPlayer(connection), find);
     return;

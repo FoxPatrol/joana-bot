@@ -194,9 +194,9 @@ const FILLER = [
 ].join("|");
 // Verbs that play a song, unless a control word such as "pausa" or "próxima" follows.
 const PUT = "toca[rs]?|toque|mete[rs]?|põe|pôr|botar?|colocar?";
-const control = (verbs: string) =>
+const control = (verbs: string, tail = FILLER) =>
   new RegExp(
-    String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`,
+    String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${tail}))*[^\p{L}\p{N}]*$`,
     "iu",
   );
 export const CONTROL_PATTERNS: Record<SpokenName, RegExp> = {
@@ -225,6 +225,11 @@ export const CONTROL_PATTERNS: Record<SpokenName, RegExp> = {
   // The model also writes "para" as "pra" or "pare", and "cala-te" as "cala de" or "call it".
   [STOP_COMMAND]: control(
     "stop(?:s|ped)?|cala(?:[- ][td]e)?|call it|(?:s|es|is)topp?(?:ar?|e)|p[aá]ra(?: tudo)?|parar|pare|pra|turn (?:off (?:the|this) (?:song|music)|(?:the|this) (?:song|music) off)|(?:desligar?|tirar?) (?:(?:a|esta|essa) (?:música|merda)|o som)",
+  ),
+  // Leaves the voice channel, as `!leave` does. Only polite words may follow, so "Joana, leave it" does not kick the bot.
+  [LEAVE_COMMAND]: control(
+    "leave(?: (?:the )?(?:channel|call|voice(?: channel)?))?|disconnect|go away|get out|sai(?:r)?(?: d[aoe] (?:canal(?: de voz)?|chamada|call))?|vai(?:-te| te)? embora|desconecta(?:r)?",
+    POLITE,
   ),
 };
 
@@ -277,6 +282,7 @@ export const TEXT = {
     "Short names: `!j`, `!p`, `!ps`, `!s`, `!st`, `!q`, `!rm`, `!l`, `!dc`",
     'Or just say "Joana, play Africa", "Joana, pause", "Joana, skip" in the voice channel.',
     'Or say "Joana, remove Africa" to take a song out of the queue.',
+    'Or say "Joana, leave" to make me leave the voice channel.',
   ].join("\n"),
   playUsage:
     "Add a song title, artist or YouTube link, such as `!play Africa`.",

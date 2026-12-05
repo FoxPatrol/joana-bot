@@ -75,6 +75,12 @@ const PARA_COM_ISSO_TEXT = 'Joana, para com isso.';
 const NO_NAME_STOP_TEXT = 'Donna stop.';
 const NAME_ONLY_TEXT = 'Joana.';
 const PLAY_WITHOUT_SONG_TEXT = 'Joana, play.';
+const LEAVE_TEXT = 'Joana, leave.';
+const LEAVE_CHANNEL_TEXT = 'Joana, leave the channel.';
+const DISCONNECT_TEXT = 'Joana, disconnect.';
+const LEAVE_SAI_TEXT = 'Joana, sai do canal.';
+const LEAVE_VAI_TEXT = 'Joana, vai-te embora.';
+const LEAVE_ALONE_TEXT = 'Joana, leave me alone.';
 
 const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
   { text: PLAY_AFRICA_TEXT, command: { name: PLAY_COMMAND, query: PLAY_AFRICA_QUERY } },
@@ -188,6 +194,15 @@ const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
   { text: 'Joana, call it a day.', command: undefined },
   { text: 'Joana, toque a música.', command: { name: RESUME_COMMAND } },
   { text: 'Joana, put some funk on.', command: { name: PLAY_COMMAND, query: 'some funk on' } },
+  { text: LEAVE_TEXT, command: { name: LEAVE_COMMAND } },
+  { text: LEAVE_CHANNEL_TEXT, command: { name: LEAVE_COMMAND } },
+  { text: DISCONNECT_TEXT, command: { name: LEAVE_COMMAND } },
+  { text: LEAVE_SAI_TEXT, command: { name: LEAVE_COMMAND } },
+  { text: LEAVE_VAI_TEXT, command: { name: LEAVE_COMMAND } },
+  { text: LEAVE_ALONE_TEXT, command: undefined },
+  { text: 'Joana, sai do canal de voz, por favor.', command: { name: LEAVE_COMMAND } },
+  // "Leave it" means let the song be, so it must not kick the bot.
+  { text: 'Joana, leave it.', command: undefined },
   // Unfinished or ordinary talk.
   { text: 'Joana, put the light on.', command: undefined },
   { text: 'Joana, vamos ouvir o que ele diz.', command: undefined },
