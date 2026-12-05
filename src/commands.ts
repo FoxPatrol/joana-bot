@@ -21,7 +21,7 @@ import { readIntent } from './intent.ts';
 import { listenerFor, optIn, optOut } from './listen.ts';
 import { findTrack } from './music.ts';
 import { parseCommand, parseTyped } from './parse.ts';
-import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
+import { blip, getPlayer, playerFor, type GuildPlayer } from './player.ts';
 import type { ControlName } from './types.ts';
 import { connect } from './voice.ts';
 import { related } from './youtube.ts';
@@ -175,6 +175,8 @@ export async function handleSpoken(
   }
   // The text itself is not posted, because it may be private talk.
   if (!command) return;
+  // Tells the speaker the command was heard, before any slow lookup.
+  await blip(connection);
   if (command.name === PLAY_COMMAND) {
     await request(guildId, command.query, false, post, () => spokenPlayer(connection), find);
     return;

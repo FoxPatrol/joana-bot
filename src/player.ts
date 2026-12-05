@@ -2,11 +2,21 @@ import {
   AudioPlayerStatus,
   createAudioPlayer,
   createAudioResource,
+  entersState,
+  StreamType,
   VoiceConnectionStatus,
   type AudioResource,
   type VoiceConnection,
 } from '@discordjs/voice';
-import { MAX_MISSED_FRAMES, TEXT } from './consts.ts';
+import { Readable } from 'node:stream';
+import {
+  BLIP_TIMEOUT_MS,
+  BLIP_TONE_MS,
+  BLIP_TONES_HZ,
+  BLIP_VOLUME,
+  MAX_MISSED_FRAMES,
+  TEXT,
+} from './consts.ts';
 import type { Track } from './types.ts';
 
 export class GuildPlayer {
@@ -57,6 +67,44 @@ export class GuildPlayer {
     this.current = this.queue.shift();
     if (!this.current) return;
     this.audio.play(this.#load(this.current.source));
+  }
+}
+
+const SAMPLE_RATE = 48_000;
+// Ramps each tone in and out over 5 ms, so it does not click.
+const FADE_SAMPLES = 240;
+
+/** The blip as raw 48 kHz 16-bit stereo PCM, the format Discord's encoder takes without ffmpeg. */
+const BLIP_PCM = Buffer.concat(BLIP_TONES_HZ.map((hz) => {
+  const samples = SAMPLE_RATE * BLIP_TONE_MS / 1000;
+  const pcm = Buffer.alloc(samples * 4);
+  for (let i = 0; i < samples; i++) {
+    const fade = Math.min(1, i / FADE_SAMPLES, (samples - i) / FADE_SAMPLES);
+    const value = Math.round(Math.sin(2 * Math.PI * hz * i / SAMPLE_RATE) * fade * BLIP_VOLUME * 32767);
+    pcm.writeInt16LE(value, i * 4);
+    pcm.writeInt16LE(value, i * 4 + 2);
+  }
+  return pcm;
+}));
+
+/** Plays the blip and resolves when it ends. The music pauses for it. Does nothing when not connected. */
+export async function blip(connection: VoiceConnection) {
+  if (connection.state.status !== VoiceConnectionStatus.Ready) return;
+  const audio = createAudioPlayer();
+  audio.play(createAudioResource(Readable.from([BLIP_PCM]), { inputType: StreamType.Raw }));
+  // The music player loses its listener, so it pauses by itself until subscribed again.
+  connection.subscribe(audio);
+  // shortcut: a second blip within ~140 ms auto-pauses this one, so it waits the full timeout; end on 'unsubscribe' if that bites.
+  await entersState(audio, AudioPlayerStatus.Idle, BLIP_TIMEOUT_MS).catch(() => audio.stop(true));
+  // A command may have subscribed another player meanwhile.
+  // A destroyed connection has no subscription, so this covers it too.
+  if (connection.state.subscription?.player !== audio) return;
+  const music = getPlayer(connection.joinConfig.guildId)?.audio;
+  if (!music) return connection.state.subscription.unsubscribe();
+  connection.subscribe(music);
+  // pause() fails while auto-paused, so a spoken pause must wait for the music to play again.
+  if (music.state.status === AudioPlayerStatus.AutoPaused) {
+    await entersState(music, AudioPlayerStatus.Playing, BLIP_TIMEOUT_MS).catch(() => {});
   }
 }
 

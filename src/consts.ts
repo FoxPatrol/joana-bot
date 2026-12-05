@@ -67,6 +67,12 @@ export const VARIANT_WORDS = [
 
 export const JOIN_TIMEOUT_MS = 20_000;
 export const RECONNECT_TIMEOUT_MS = 5_000;
+// The blip played when a spoken command is heard: three rising tones, loud enough to hear over the music.
+export const BLIP_TONES_HZ = [660, 880, 1320];
+export const BLIP_TONE_MS = 50;
+export const BLIP_VOLUME = 0.75;
+// Longer than the blip, so a stuck player cannot hold back the command.
+export const BLIP_TIMEOUT_MS = 1_000;
 export const MAX_QUERY_LENGTH = 200;
 export const QUEUE_PREVIEW_LENGTH = 10;
 // Discord's limit per message.
