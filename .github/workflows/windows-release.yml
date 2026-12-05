@@ -1,0 +1,35 @@
+name: Windows release
+
+# Keeps Joana.cmd on one release, so users download it from
+# https://github.com/FoxPatrol/joana-bot/releases/latest/download/Joana.cmd
+on:
+  push:
+    branches: [main]
+    paths: [Joana.cmd, .github/workflows/windows-release.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One run at a time, so a late run never uploads an older Joana.cmd
+concurrency:
+  group: windows-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish Joana.cmd
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view windows > /dev/null 2>&1; then
+            gh release upload windows Joana.cmd --clobber
+          else
+            gh release create windows Joana.cmd --title "Joana for Windows" --latest \
+              --notes "Download Joana.cmd into an empty folder and double-click it. See the README section \"Windows without Docker\"."
+          fi
+          # latest/download follows the Latest release, so keep it on this one
+          gh release edit windows --latest

@@ -100,7 +100,7 @@ If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-
 On Windows the bot can run with nothing else to install: no Docker, WSL, Node or Git. It has no intent model, so it understands only the fixed phrases above.
 
 1. Do steps 1 and 2 of Setup above to get a token and invite the bot.
-2. Download [Joana.cmd](https://raw.githubusercontent.com/FoxPatrol/joana-bot/main/Joana.cmd) (right-click, **Save link as**) into an empty folder, such as `C:\Joana`.
+2. Download [Joana.cmd](https://github.com/FoxPatrol/joana-bot/releases/latest/download/Joana.cmd) from **Releases** into an empty folder, such as `C:\Joana`.
 3. Double-click `Joana.cmd`. If Windows SmartScreen warns you, click **More info**, then **Run anyway**.
 4. Notepad opens `.env`, the settings file. Paste the token after `DISCORD_TOKEN=`, save, then press Enter in the window.
 5. The first start downloads the bot into a `joana` folder, then Node, the packages, the speech model (about 0.7 GB), `ffmpeg` and `yt-dlp`. It may ask once for admin rights, to install the Visual C++ Redistributable.

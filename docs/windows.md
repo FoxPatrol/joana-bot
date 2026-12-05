@@ -5,6 +5,7 @@ covers:
   - Joana.cmd
   - windows/*
   - .gitattributes
+  - .github/workflows/windows-release.yml
 ---
 
 # Windows without Docker
@@ -12,7 +13,7 @@ covers:
 > How Joana.cmd fetches the bot, sets up Node and tools, and runs it on Windows
 
 ## Purpose
-A Windows user downloads only `Joana.cmd` into an empty folder, double-clicks it, pastes the token into `.env`, and the bot runs. Nothing to install first: no Docker, WSL, Node or Git. It exists because under WSL the clock drifts and the music stutters (see Phase 6 in `PLAN.md`). It runs the same `src/` code as Docker.
+A Windows user downloads only `Joana.cmd` from the `windows` GitHub release into an empty folder, double-clicks it, pastes the token into `.env`, and the bot runs. Nothing to install first: no Docker, WSL, Node or Git. It exists because under WSL the clock drifts and the music stutters (see Phase 6 in `PLAN.md`). It runs the same `src/` code as Docker.
 
 ## How it works
 `Joana.cmd` has two modes. Inside a repo checkout it runs that checkout's `windows/setup.ps1`. Alone, it downloads the repo ZIP from GitHub into `joana.stage`, renames it to `joana\` last (so an interrupted download is redone), and runs `joana\windows\setup.ps1 -EnvFile <its own folder>\.env`. The code is downloaded once and never updated. It runs PowerShell with `-ExecutionPolicy Bypass` (Windows blocks `.ps1` files by default), then `pause`s so an error stays on screen. `setup.ps1` does on the user's machine what the `Dockerfile` does in an image, skipping each step whose result is already there:
@@ -33,13 +34,14 @@ A Windows user downloads only `Joana.cmd` into an empty folder, double-clicks it
 | `windows/download.ts::downloadMissing` | Fetches what is missing into the repo folder |
 | `windows/consts.ts::DOWNLOADS` | URLs, checksum and unpack rules |
 | `.gitattributes` | Keeps `*.cmd` and `*.ps1` CRLF |
+| `.github/workflows/windows-release.yml` | Uploads `Joana.cmd` to the `windows` release on each change |
 
 ## Invariants and contracts
 - **`.env` sits next to `Joana.cmd`**, outside `joana\`, so deleting `joana\` to update keeps the token. Everything else lives in the repo folder: `node\`, `node_modules\`, `bin\`, `models\speech`, `cache\`, `music\`, `downloads\`. The bot's relative paths work because the script runs from the repo root.
 - **The marker file proves a download is complete.** It must be the last file to land in its folder. Same for `node\`: the stage folder is renamed last.
 - **The speech model is Parakeet.** Without `IMAGE_SPEECH_MODEL`, `src/settings.ts` picks `parakeet`, the only model downloaded here.
 - **Privacy.** The log shows only in the console and is never written to disk. Same rule as "Privacy" in `PLAN.md`.
-- **`.cmd` and `.ps1` must stay CRLF.** `Joana.cmd` is stored as is (`-text`), because users fetch it alone from the raw link, which serves the stored bytes. It uses no labels, since `cmd.exe` mis-finds labels in LF files.
+- **`.cmd` and `.ps1` must stay CRLF.** `Joana.cmd` is stored as is (`-text`), because the release workflow uploads it from a Linux checkout, which keeps the stored bytes. It uses no labels, since `cmd.exe` mis-finds labels in LF files.
 - **The ZIP URL names `FoxPatrol/joana-bot` and `main`.** Renaming the repo or branch breaks first runs.
 
 ## Gotchas

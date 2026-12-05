@@ -349,7 +349,7 @@ The console window is the log, and closing it stops the bot along with its `ffmp
 
 | Question | Choice | Why |
 |---|---|---|
-| What ships | `Joana.cmd` alone, from its raw GitHub link. On the first run it downloads the repo ZIP (about 5 MB) into `joana\`, staged and renamed last. Run from a checkout, it uses that checkout | One file to hand out, no build step, no installer, no release workflow. Windows runs the same code path as Docker |
+| What ships | `Joana.cmd` alone, from the `windows` GitHub release. On the first run it downloads the repo ZIP (about 5 MB) into `joana\`, staged and renamed last. Run from a checkout, it uses that checkout | One file to hand out, no build step and no installer. A small workflow only uploads `Joana.cmd` to the release. Windows runs the same code path as Docker |
 | Shell | Electron was built (slices 3 and 4), then dropped | It added about 100 MB and a build pipeline for a token field and two buttons. The console and `.env` do the same job |
 | Where data lives | `.env` next to `Joana.cmd`. Everything else inside `joana\`: `node\`, `node_modules\`, `bin\`, `models\speech`, `cache\`, `music\` | The bot's relative paths work unchanged, and deleting the folder removes everything |
 | Settings | `.env` next to `Joana.cmd` (`setup.ps1 -EnvFile`), the same format and the same `.env.example` as Docker | One format, documented once. Node 22 reads it with `--env-file-if-exists` |
@@ -359,7 +359,7 @@ The console window is the log, and closing it stops the bot along with its `ffmp
 | `yt-dlp` updates | `yt-dlp -U` at each start | YouTube changes break old versions. Docker gets the latest on each build |
 | Speech model | Parakeet only. `SPEECH_MODEL` falls back to `parakeet` without Docker (done) | Voxtral's package is for Phase 5 |
 | Intent model | Off, as with `INTENT=false` | It is a Python and PyTorch service of about 4 GB. Running it on Windows is a separate decision |
-| Line endings | `.gitattributes` stores `*.cmd` as is (CRLF, `-text`) and gives `*.ps1` CRLF. `Joana.cmd` uses no labels | The raw link serves the stored bytes, and `cmd.exe` mis-finds labels in LF files |
+| Line endings | `.gitattributes` stores `*.cmd` as is (CRLF, `-text`) and gives `*.ps1` CRLF. `Joana.cmd` uses no labels | The release uploads `Joana.cmd` from a Linux checkout, which keeps the stored bytes, and `cmd.exe` mis-finds labels in LF files |
 | Script policy | `Joana.cmd` runs `powershell -ExecutionPolicy Bypass -File windows\setup.ps1` | Windows blocks `.ps1` files by default |
 
 **Privacy:** the log shows only in the console window, as it shows only in the container log now, and is never written to disk. Audio is never saved.
