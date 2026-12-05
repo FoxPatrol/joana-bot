@@ -1,4 +1,4 @@
-import { CONTROL_PATTERNS, PLAY_COMMAND, PLAY_PATTERN, TYPED_PATTERN } from './consts.ts';
+import { CONTROL_PATTERNS, PLAY_COMMAND, PLAY_PATTERN, TYPED_ALIASES, TYPED_PATTERN } from './consts.ts';
 import type { SpokenCommand, SpokenName } from './types.ts';
 
 /** The command said after the wake word, or undefined when the text has none. */
@@ -16,5 +16,7 @@ export function parseCommand(text: string): SpokenCommand | undefined {
 export function parseTyped(content: string): { name: string; argument: string } | undefined {
   const match = TYPED_PATTERN.exec(content.trim());
   if (!match) return undefined;
-  return { name: match[1].toLowerCase(), argument: match[2]?.trim() ?? '' };
+  const name = match[1].toLowerCase();
+  // Own keys only, so "!constructor" does not read the object's prototype.
+  return { name: Object.hasOwn(TYPED_ALIASES, name) ? TYPED_ALIASES[name] : name, argument: match[2]?.trim() ?? '' };
 }

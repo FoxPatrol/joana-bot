@@ -153,3 +153,27 @@ test('a status longer than the limit is cut to the limit, keeping the prefix', (
   assert.equal(shown[0], NOTE_PREFIX + 'x'.repeat(MAX_STATUS_LENGTH - prefixLength));
   assert.equal(Array.from(shown[0]).length, MAX_STATUS_LENGTH);
 });
+
+const CURRENT_TRACK: Track = { title: 'Current', source: GOOD_SOURCE };
+const FIRST_POSITION = 1;
+const SECOND_POSITION = 2;
+const NO_POSITION = 0;
+const PAST_END_POSITION = 3;
+
+const REMOVE_CASES: { position: number; removed: Track | undefined; queue: Track[] }[] = [
+  { position: FIRST_POSITION, removed: FIRST, queue: [SECOND] },
+  { position: SECOND_POSITION, removed: SECOND, queue: [FIRST] },
+  { position: NO_POSITION, removed: undefined, queue: [FIRST, SECOND] },
+  { position: PAST_END_POSITION, removed: undefined, queue: [FIRST, SECOND] },
+];
+
+for (const { position, removed, queue } of REMOVE_CASES) {
+  test(`remove at position ${position}`, (t) => {
+    const { player } = newPlayer(t);
+    player.current = CURRENT_TRACK;
+    player.add(FIRST);
+    player.add(SECOND);
+    assert.equal(player.remove(position), removed);
+    assert.deepEqual(player.queue, queue);
+  });
+}

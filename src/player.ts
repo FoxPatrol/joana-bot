@@ -61,6 +61,12 @@ export class GuildPlayer {
     return skipped;
   }
 
+  /** Takes the track at a 1-based position out of the queue, as !queue numbers it. Returns it, or undefined when there is none there. */
+  remove(position: number) {
+    if (!Number.isInteger(position) || position < 1 || position > this.queue.length) return undefined;
+    return this.queue.splice(position - 1, 1)[0];
+  }
+
   /** Clears the queue and ends the current track. Returns the track that was playing. */
   stop() {
     this.queue.length = 0;

@@ -8,10 +8,12 @@ import {
   LISTEN_OFF,
   LISTEN_ON,
   MAX_QUERY_LENGTH,
+  NUMBER_PATTERN,
   OTHER_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
   QUEUE_COMMAND,
+  REMOVE_COMMAND,
   RESUME_COMMAND,
   SKIP_COMMAND,
   STOP_COMMAND,
@@ -51,6 +53,8 @@ export async function handleCommand(message: Message<true>) {
     }
     case QUEUE_COMMAND:
       return queue(message);
+    case REMOVE_COMMAND:
+      return remove(message, command.argument);
     case LISTEN_COMMAND:
       return listen(message, command.argument);
     case HELP_COMMAND:
@@ -212,6 +216,14 @@ export async function handleSpoken(
 async function queue(message: Message<true>) {
   const player = getPlayer(message.guildId);
   await message.channel.send(player?.current ? TEXT.queue(player.current, player.queue) : TEXT.nothingPlaying);
+}
+
+async function remove(message: Message<true>, argument: string) {
+  // Plain digits only: Number() would also read "0x2" or "1e0" as a position.
+  const removed = NUMBER_PATTERN.test(argument) ? getPlayer(message.guildId)?.remove(Number(argument)) : undefined;
+  if (!removed) return message.channel.send(TEXT.removeUsage);
+  // The reply names the song, so a missing Add Reactions permission loses nothing.
+  await Promise.all([message.react(TEXT.doneReaction).catch(() => {}), message.channel.send(TEXT.removed(removed))]);
 }
 
 async function listen(message: Message<true>, argument: string) {

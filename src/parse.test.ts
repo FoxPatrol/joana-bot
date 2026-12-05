@@ -2,10 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseCommand, parseTyped } from './parse.ts';
 import {
+  JOIN_COMMAND,
+  LEAVE_COMMAND,
   LISTEN_COMMAND,
   OTHER_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
+  QUEUE_COMMAND,
+  REMOVE_COMMAND,
   RESUME_COMMAND,
   SKIP_COMMAND,
   STOP_COMMAND,
@@ -194,6 +198,15 @@ const LONE_BANG_TEXT = '!';
 const DOUBLE_BANG_TEXT = '!!!';
 const SPACED_BANG_TEXT = '! play';
 const MID_TEXT = 'hey !play Africa';
+const TYPED_ALIAS_PLAY_TEXT = '!p Africa';
+const TYPED_ALIAS_PLAY_ARGUMENT = 'Africa';
+const TYPED_UPPER_ALIAS_TEXT = '!DC';
+const TYPED_LONG_ALIAS_TEXT = '!disconnect';
+const TYPED_REMOVE_TEXT = '!rm 1';
+const TYPED_REMOVE_ARGUMENT = '1';
+// Object prototype keys are not aliases, so the typed name is kept as it is.
+const TYPED_PROTOTYPE_TEXT = '!constructor';
+const PROTOTYPE_NAME = 'constructor';
 
 const TYPED_CASES: { text: string; typed: ReturnType<typeof parseTyped> }[] = [
   { text: TYPED_PLAY_TEXT, typed: { name: PLAY_COMMAND, argument: TYPED_PLAY_ARGUMENT } },
@@ -204,7 +217,31 @@ const TYPED_CASES: { text: string; typed: ReturnType<typeof parseTyped> }[] = [
   { text: DOUBLE_BANG_TEXT, typed: undefined },
   { text: SPACED_BANG_TEXT, typed: undefined },
   { text: MID_TEXT, typed: undefined },
+  { text: TYPED_ALIAS_PLAY_TEXT, typed: { name: PLAY_COMMAND, argument: TYPED_ALIAS_PLAY_ARGUMENT } },
+  { text: TYPED_UPPER_ALIAS_TEXT, typed: { name: LEAVE_COMMAND, argument: NO_ARGUMENT } },
+  { text: TYPED_LONG_ALIAS_TEXT, typed: { name: LEAVE_COMMAND, argument: NO_ARGUMENT } },
+  { text: TYPED_REMOVE_TEXT, typed: { name: REMOVE_COMMAND, argument: TYPED_REMOVE_ARGUMENT } },
+  { text: TYPED_PROTOTYPE_TEXT, typed: { name: PROTOTYPE_NAME, argument: NO_ARGUMENT } },
 ];
+
+// The short names the user asked for, so a wrong target in the map fails here.
+const SHORT_NAMES = [
+  { short: 'j', name: JOIN_COMMAND },
+  { short: 'p', name: PLAY_COMMAND },
+  { short: 'ps', name: PAUSE_COMMAND },
+  { short: 's', name: SKIP_COMMAND },
+  { short: 'st', name: STOP_COMMAND },
+  { short: 'q', name: QUEUE_COMMAND },
+  { short: 'l', name: LISTEN_COMMAND },
+  { short: 'dc', name: LEAVE_COMMAND },
+  { short: 'rm', name: REMOVE_COMMAND },
+];
+
+for (const { short, name } of SHORT_NAMES) {
+  test(`typed "!${short}" means ${name}`, () => {
+    assert.equal(parseTyped(`!${short}`)?.name, name);
+  });
+}
 
 for (const { text, typed } of TYPED_CASES) {
   test(`parses typed "${text}"`, () => {

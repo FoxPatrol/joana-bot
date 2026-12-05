@@ -74,6 +74,19 @@ const DONE_REACTION = '✅';
 const REACT_ERROR = 'Missing Add Reactions permission';
 const HELP_HEADING = '**Commands**';
 const HELP_JOIN_LINE = '`!join`';
+const REMOVE_NO_ARGUMENT_TEXT = '!rm';
+const REMOVE_NOT_A_NUMBER_TEXT = '!rm abc';
+const REMOVE_FIRST_TEXT = '!rm 1';
+const FIRST_TITLE = 'A';
+const SECOND_TITLE = 'B';
+const FIRST_SOURCE = 'first.webm';
+const SECOND_SOURCE = 'second.webm';
+const QUEUED_FIRST: Track = { title: FIRST_TITLE, source: FIRST_SOURCE };
+const QUEUED_SECOND: Track = { title: SECOND_TITLE, source: SECOND_SOURCE };
+const REMOVE_USAGE_CASES = [REMOVE_NO_ARGUMENT_TEXT, REMOVE_NOT_A_NUMBER_TEXT, REMOVE_FIRST_TEXT];
+// With a queue of two: Number() reads "0x2" as 2, and 0 and 3 are out of range.
+const REMOVE_INVALID_CASES = [REMOVE_NOT_A_NUMBER_TEXT, '!rm 0x2', '!rm 0', '!rm 3'];
+const REMOVE_USAGE_REPLY = 'Use `!remove <number>` with a number from `!queue`.';
 
 // Stays open after one silence frame, so the track never ends on its own.
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -457,4 +470,42 @@ test('a typed pause that works but cannot react posts the reply instead', async 
   await playingPlayer(connection);
   const { posts } = await sendTo(`!${PAUSE_COMMAND}`, null, () => Promise.reject(new Error(REACT_ERROR)));
   assert.deepEqual(posts, [PAUSED]);
+});
+
+for (const text of REMOVE_USAGE_CASES) {
+  test(`remove replies with usage for "${text}" when there is no player`, async () => {
+    assert.deepEqual(await replyTo(text), [REMOVE_USAGE_REPLY]);
+  });
+}
+
+for (const text of REMOVE_INVALID_CASES) {
+  test(`remove replies with usage for "${text}" and keeps the queue`, async (t) => {
+    const connection = await connectionFor(t);
+    const player = playerFor(connection);
+    player.queue.push(QUEUED_FIRST, QUEUED_SECOND);
+    assert.deepEqual(await replyTo(text), [REMOVE_USAGE_REPLY]);
+    assert.deepEqual(player.queue, [QUEUED_FIRST, QUEUED_SECOND]);
+    connection.destroy();
+  });
+}
+
+test('remove takes the track at the position and leaves the rest of the queue', async (t) => {
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.queue.push(QUEUED_FIRST, QUEUED_SECOND);
+  const { posts, reactions } = await sendTo(REMOVE_FIRST_TEXT);
+  assert.deepEqual(posts, ['Removed **A** from the queue.']);
+  assert.deepEqual(reactions, [DONE_REACTION]);
+  assert.deepEqual(player.queue, [QUEUED_SECOND]);
+  connection.destroy();
+});
+
+test('remove that cannot react still removes and replies', async (t) => {
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.queue.push(QUEUED_FIRST, QUEUED_SECOND);
+  const { posts } = await sendTo(REMOVE_FIRST_TEXT, null, () => Promise.reject(new Error(REACT_ERROR)));
+  assert.deepEqual(posts, ['Removed **A** from the queue.']);
+  assert.deepEqual(player.queue, [QUEUED_SECOND]);
+  connection.destroy();
 });

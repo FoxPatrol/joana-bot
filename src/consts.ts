@@ -127,8 +127,18 @@ export const STOP_COMMAND = "stop";
 export const QUEUE_COMMAND = "queue";
 export const LISTEN_COMMAND = "listen";
 export const HELP_COMMAND = "help";
+export const REMOVE_COMMAND = "remove";
 export const LISTEN_ON = "on";
 export const LISTEN_OFF = "off";
+
+// Short names for typed commands, such as "!p Africa".
+export const TYPED_ALIASES: Record<string, string> = {
+  j: JOIN_COMMAND, p: PLAY_COMMAND, ps: PAUSE_COMMAND, s: SKIP_COMMAND, st: STOP_COMMAND,
+  q: QUEUE_COMMAND, l: LISTEN_COMMAND, dc: LEAVE_COMMAND, disconnect: LEAVE_COMMAND, rm: REMOVE_COMMAND,
+};
+
+// The position argument of !remove, as !queue numbers it: plain digits only.
+export const NUMBER_PATTERN = /^\d+$/;
 
 // The model often puts an English command in the past tense: "Joana paused the music."
 const POLITE = "please|por favor|(?:se )?faz favor";
@@ -248,8 +258,10 @@ export const TEXT = {
     "`!play <song, artist or YouTube link>` - play a song, or add it to the queue",
     "`!pause`, `!resume`, `!skip`, `!stop` - control the music",
     "`!queue` - show what plays next",
+    "`!remove <number>` - remove that song from the queue",
     "`!listen on` / `!listen off` - let me hear you, or not",
-    "`!leave` - leave the voice channel",
+    "`!leave` or `!disconnect` - leave the voice channel",
+    "Short names: `!j`, `!p`, `!ps`, `!s`, `!st`, `!q`, `!rm`, `!l`, `!dc`",
     'Or just say "Joana, play Africa", "Joana, pause", "Joana, skip" in the voice channel.',
   ].join("\n"),
   playUsage:
@@ -272,6 +284,8 @@ export const TEXT = {
   trackFailed: (track: Track) =>
     `I couldn't play ${trackName(track)}, so I skipped it.`,
   skipped: (track: Track) => `Skipped ${trackName(track)}.`,
+  removed: (track: Track) => `Removed ${trackName(track)} from the queue.`,
+  removeUsage: "Use `!remove <number>` with a number from `!queue`.",
   paused: "Paused.",
   resumed: "Resumed.",
   stopped: "Stopped, and cleared the queue.",
