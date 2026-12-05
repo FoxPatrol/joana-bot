@@ -13,6 +13,7 @@ import {
 import type { Message } from 'discord.js';
 import { handleCommand, handleSpoken } from './commands.ts';
 import {
+  HELP_COMMAND,
   JOIN_COMMAND,
   LEAVE_COMMAND,
   LISTEN_COMMAND,
@@ -66,6 +67,10 @@ const MODEL_CONFIDENCE = 0.9;
 const OTHER_SONG_LABEL = 'play a different song';
 const BAD_SONG_TEXT = 'Joana, this song is bad';
 const OTHER_TEXT = 'Joana, put something else.';
+const DONE_REACTION = '✅';
+const REACT_ERROR = 'Missing Add Reactions permission';
+const HELP_HEADING = '**Commands**';
+const HELP_JOIN_LINE = '`!join`';
 
 // Stays open after one silence frame, so the track never ends on its own.
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -122,9 +127,11 @@ async function playingPlayer(connection: VoiceConnection) {
   return player;
 }
 
-// Records every post, so a test sees all the replies a message gets.
-async function replyTo(content: string, channel: unknown = null): Promise<string[]> {
+// Records every post and reaction, so a test sees all the replies a message gets.
+// Pass `react` to replace the recording reaction, e.g. one that rejects.
+async function sendTo(content: string, channel: unknown = null, react?: (emoji: string) => Promise<unknown>) {
   const posts: string[] = [];
+  const reactions: string[] = [];
   await handleCommand({
     content,
     guildId: GUILD_ID,
@@ -132,8 +139,13 @@ async function replyTo(content: string, channel: unknown = null): Promise<string
     member: { voice: { channel } },
     guild: { id: GUILD_ID },
     channel: { send: async (text: string) => void posts.push(text) },
+    react: react ?? (async (emoji: string) => void reactions.push(emoji)),
   } as unknown as Message<true>);
-  return posts;
+  return { posts, reactions };
+}
+
+async function replyTo(content: string, channel: unknown = null): Promise<string[]> {
+  return (await sendTo(content, channel)).posts;
 }
 
 test('join says to join a voice channel first', async () => {
@@ -160,19 +172,30 @@ test('play without a song says how to add one', async () => {
   );
 });
 
-const NO_PLAYER_REPLIES = [
+test(`${QUEUE_COMMAND} says what is missing when there is no player`, async () => {
+  assert.deepEqual(await replyTo(`!${QUEUE_COMMAND}`), ['Nothing is playing.']);
+});
+
+const CONTROL_NOTHING_REPLIES = [
   { command: PAUSE_COMMAND, reply: 'Nothing is playing.' },
   { command: SKIP_COMMAND, reply: 'Nothing is playing.' },
   { command: STOP_COMMAND, reply: 'Nothing is playing.' },
-  { command: QUEUE_COMMAND, reply: 'Nothing is playing.' },
   { command: RESUME_COMMAND, reply: 'Nothing is paused.' },
 ];
 
-for (const { command, reply } of NO_PLAYER_REPLIES) {
-  test(`${command} says what is missing when there is no player`, async () => {
-    assert.deepEqual(await replyTo(`!${command}`), [reply]);
+for (const { command, reply } of CONTROL_NOTHING_REPLIES) {
+  test(`${command} says what is missing, with no reaction, when there is no player`, async () => {
+    const { posts, reactions } = await sendTo(`!${command}`);
+    assert.deepEqual(posts, [reply]);
+    assert.deepEqual(reactions, []);
   });
 }
+
+test('help lists the commands', async () => {
+  const [text] = await replyTo(`!${HELP_COMMAND}`);
+  assert.ok(text.startsWith(HELP_HEADING));
+  assert.ok(text.includes(HELP_JOIN_LINE));
+});
 
 const LISTEN_USAGE_REPLY = 'Use `!listen on` or `!listen off`.';
 
@@ -379,4 +402,21 @@ test('a song that changes while the model answers is not skipped', async (t) => 
   await handleSpoken(connection, BAD_SONG_TEXT, post);
   assert.equal(player.current, NEW_TRACK);
   assert.deepEqual(posts, []);
+});
+
+test('a typed pause that works reacts and posts nothing', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  await playingPlayer(connection);
+  const { posts, reactions } = await sendTo(`!${PAUSE_COMMAND}`);
+  assert.deepEqual(reactions, [DONE_REACTION]);
+  assert.deepEqual(posts, []);
+});
+
+test('a typed pause that works but cannot react posts the reply instead', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  await playingPlayer(connection);
+  const { posts } = await sendTo(`!${PAUSE_COMMAND}`, null, () => Promise.reject(new Error(REACT_ERROR)));
+  assert.deepEqual(posts, [PAUSED]);
 });

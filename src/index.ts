@@ -1,6 +1,7 @@
-import { Client, Events, GatewayIntentBits } from 'discord.js';
+import { ActivityType, Client, Events, GatewayIntentBits } from 'discord.js';
 import { handleCommand } from './commands.ts';
 import { TEXT } from './consts.ts';
+import { status } from './player.ts';
 import { DISCORD_TOKEN } from './settings.ts';
 import { loadTranscriber } from './transcribe.ts';
 import { leaveIfAlone } from './voice.ts';
@@ -8,6 +9,11 @@ import { leaveIfAlone } from './voice.ts';
 if (!DISCORD_TOKEN) {
   console.error('DISCORD_TOKEN is missing. Set it in .env.');
   process.exit(1);
+}
+
+// A custom status shows `state` alone, with no "Playing" in front.
+function activity(text: string) {
+  return { activities: [{ name: text, type: ActivityType.Custom, state: text }] };
 }
 
 const client = new Client({
@@ -20,7 +26,9 @@ const client = new Client({
   ],
   // Track titles come from outside, so they must not ping anyone.
   allowedMentions: { parse: [] },
+  presence: activity(TEXT.activity),
 });
+status.show = (text) => client.user?.setPresence(activity(text));
 
 client.once(Events.ClientReady, async (ready) => {
   // Removes the slash commands that older versions registered.

@@ -96,6 +96,7 @@ export const MAX_QUERY_LENGTH = 200;
 export const QUEUE_PREVIEW_LENGTH = 10;
 // Discord's limit per message.
 export const MAX_MESSAGE_LENGTH = 2_000;
+export const MAX_STATUS_LENGTH = 128;
 // 20 ms each, so a stream may stall for 5 seconds before the track is dropped.
 export const MAX_MISSED_FRAMES = 250;
 
@@ -125,6 +126,7 @@ export const OTHER_COMMAND = "other";
 export const STOP_COMMAND = "stop";
 export const QUEUE_COMMAND = "queue";
 export const LISTEN_COMMAND = "listen";
+export const HELP_COMMAND = "help";
 export const LISTEN_ON = "on";
 export const LISTEN_OFF = "off";
 
@@ -227,6 +229,21 @@ function trackName(track: TrackInfo) {
 }
 
 export const TEXT = {
+  activity: "Invite me with !join",
+  status: (track: TrackInfo) =>
+    `🎵 ${track.title}${track.artist ? ` – ${track.artist}` : ""}`,
+  // Added to a typed command that worked, instead of a reply.
+  doneReaction: "✅",
+  help: [
+    "**Commands**",
+    "`!join` - join your voice channel",
+    "`!play <song, artist or YouTube link>` - play a song, or add it to the queue",
+    "`!pause`, `!resume`, `!skip`, `!stop` - control the music",
+    "`!queue` - show what plays next",
+    "`!listen on` / `!listen off` - let me hear you, or not",
+    "`!leave` - leave the voice channel",
+    'Or just say "Joana, play Africa", "Joana, pause", "Joana, skip" in the voice channel.',
+  ].join("\n"),
   playUsage:
     "Add a song title, artist or YouTube link, such as `!play Africa`.",
   listenUsage: "Use `!listen on` or `!listen off`.",
@@ -253,7 +270,7 @@ export const TEXT = {
   nothingPlaying: "Nothing is playing.",
   nothingPaused: "Nothing is paused.",
   listeningNotice:
-    'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". Or just tell me, such as "Joana, I hate this song". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
+    'I listen to everyone here. Your words are my music, and your audio is never saved. Say "Joana, play Africa" to start, or !help for more. !listen off to opt out.',
   listeningOn:
     "I'm listening when you speak. What you say appears in my log with your name.",
   listeningOff:

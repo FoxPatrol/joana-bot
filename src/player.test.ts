@@ -2,10 +2,13 @@ import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
 import { test, type TestContext } from 'node:test';
 import { AudioPlayerStatus, createAudioResource, StreamType, type AudioResource } from '@discordjs/voice';
-import { GuildPlayer } from './player.ts';
+import { MAX_STATUS_LENGTH } from './consts.ts';
+import { GuildPlayer, status } from './player.ts';
 import type { Track } from './types.ts';
 
 const GOOD_SOURCE = 'good';
+const LONG_TITLE_LENGTH = 200;
+const NOTE_PREFIX = '🎵 ';
 const BROKEN_SOURCE = 'broken';
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
 const BROKEN_STREAM_ERROR = 'broken stream';
@@ -16,6 +19,7 @@ const BROKEN: Track = { title: 'broken title', source: BROKEN_SOURCE };
 
 const NOW_PLAYING_SECOND = 'Now playing: **Second**';
 const TRACK_FAILED_BROKEN = "I couldn't play **broken title**, so I skipped it.";
+const ACTIVITY_TEXT = 'Invite me with !join';
 
 // Stays open after one silence frame, so the track never ends on its own.
 function silentStream() {
@@ -50,6 +54,19 @@ function newPlayer(t: TestContext) {
   // Call before the event can fire. The promise resolves when `text` is announced.
   const announced = (text: string) => new Promise<void>((resolve) => waiting.set(text, resolve));
   return { player, announcements, announced };
+}
+
+// Collects the status texts instead of setting the Discord status. Restored after the test.
+function recordStatus(t: TestContext) {
+  const shown: string[] = [];
+  const original = status.show;
+  status.show = (text) => {
+    shown.push(text);
+  };
+  t.after(() => {
+    status.show = original;
+  });
+  return shown;
 }
 
 test('adding two tracks plays the first and queues the second', (t) => {
@@ -102,4 +119,37 @@ test('a track added after the queue ran dry starts at once', (t) => {
   player.add(SECOND);
   assert.equal(player.current, SECOND);
   assert.deepEqual(announcements, []);
+});
+
+test('adding a track shows its title and artist as the status', (t) => {
+  const shown = recordStatus(t);
+  const { player } = newPlayer(t);
+  player.add({ title: 'Africa', artist: 'Toto', source: GOOD_SOURCE });
+  assert.deepEqual(shown, ['🎵 Africa – Toto']);
+});
+
+test('stop shows the invite text as the status', (t) => {
+  const shown = recordStatus(t);
+  const { player } = newPlayer(t);
+  player.add(FIRST);
+  player.stop();
+  assert.deepEqual(shown, ['🎵 First', ACTIVITY_TEXT]);
+});
+
+test('skip shows the next track as the status', (t) => {
+  const shown = recordStatus(t);
+  const { player } = newPlayer(t);
+  player.add(FIRST);
+  player.add(SECOND);
+  player.skip();
+  assert.deepEqual(shown, ['🎵 First', '🎵 Second']);
+});
+
+test('a status longer than the limit is cut to the limit, keeping the prefix', (t) => {
+  const shown = recordStatus(t);
+  const { player } = newPlayer(t);
+  player.add({ title: 'x'.repeat(LONG_TITLE_LENGTH), source: GOOD_SOURCE });
+  const prefixLength = Array.from(NOTE_PREFIX).length;
+  assert.equal(shown[0], NOTE_PREFIX + 'x'.repeat(MAX_STATUS_LENGTH - prefixLength));
+  assert.equal(Array.from(shown[0]).length, MAX_STATUS_LENGTH);
 });

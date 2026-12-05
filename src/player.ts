@@ -15,9 +15,13 @@ import {
   BLIP_TONES_HZ,
   BLIP_VOLUME,
   MAX_MISSED_FRAMES,
+  MAX_STATUS_LENGTH,
   TEXT,
 } from './consts.ts';
 import type { Track } from './types.ts';
+
+/** Sets the bot's Discord status. index.ts replaces it once the client exists. */
+export const status = { show: (_text: string): void => {} };
 
 export class GuildPlayer {
   current?: Track;
@@ -65,6 +69,10 @@ export class GuildPlayer {
 
   #playNext() {
     this.current = this.queue.shift();
+    // shortcut: the status is global, so with several servers the latest change wins; track it per server if the bot joins more.
+    // Each track change sends one update; discord.js queues a burst of skips, so the status may lag behind.
+    // Array.from counts characters, so the cut never splits an emoji.
+    status.show(this.current ? Array.from(TEXT.status(this.current)).slice(0, MAX_STATUS_LENGTH).join('') : TEXT.activity);
     if (!this.current) return;
     this.audio.play(this.#load(this.current.source));
   }

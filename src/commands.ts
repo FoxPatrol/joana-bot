@@ -1,6 +1,7 @@
 import { AudioPlayerStatus, getVoiceConnection, type VoiceConnection } from '@discordjs/voice';
 import type { Message, VoiceBasedChannel } from 'discord.js';
 import {
+  HELP_COMMAND,
   JOIN_COMMAND,
   LEAVE_COMMAND,
   LISTEN_COMMAND,
@@ -42,12 +43,18 @@ export async function handleCommand(message: Message<true>) {
     case PAUSE_COMMAND:
     case RESUME_COMMAND:
     case SKIP_COMMAND:
-    case STOP_COMMAND:
-      return message.channel.send(controls[command.name](message.guildId));
+    case STOP_COMMAND: {
+      const { done, reply } = controls[command.name](message.guildId);
+      // A reaction is enough when it worked, and keeps the chat short.
+      // Without the Add Reactions permission, the reply still says it worked.
+      return done ? message.react(TEXT.doneReaction).catch(() => message.channel.send(reply)) : message.channel.send(reply);
+    }
     case QUEUE_COMMAND:
       return queue(message);
     case LISTEN_COMMAND:
       return listen(message, command.argument);
+    case HELP_COMMAND:
+      return message.channel.send(TEXT.help);
   }
 }
 
@@ -72,7 +79,7 @@ async function connectAndListen(message: Message<true>, channel: VoiceBasedChann
     console.error('Spoken command failed:', error);
     post(TEXT.somethingWrong);
   });
-  listener.onSpeech = (userId, text) => console.log(`${guild.members.cache.get(userId)?.displayName}: ${text}`);
+  listener.onSpeech = (userId, text) => console.log(`[${guild.name}] ${guild.members.cache.get(userId)?.displayName}: ${text}`);
   if (entering) post(TEXT.listeningNotice);
   return connection;
 }
@@ -129,25 +136,25 @@ async function request(
   if (playing !== saidPlaying) post(playing ? TEXT.nowPlaying(track) : TEXT.queued(track));
 }
 
-/** Used by the typed commands and by spoken ones. Each returns the reply. */
-const controls: Record<ControlName, (guildId: string) => string> = {
+/** Used by the typed commands and by spoken ones. Each returns whether it worked, and the reply. */
+const controls: Record<ControlName, (guildId: string) => { done: boolean; reply: string }> = {
   [PAUSE_COMMAND]: (guildId) => {
     const audio = getPlayer(guildId)?.audio;
     // pause() returns false when the track is already paused.
-    const paused = audio?.pause() || audio?.state.status === AudioPlayerStatus.Paused;
-    return paused ? TEXT.paused : TEXT.nothingPlaying;
+    const done = !!audio?.pause() || audio?.state.status === AudioPlayerStatus.Paused;
+    return { done, reply: done ? TEXT.paused : TEXT.nothingPlaying };
   },
   [RESUME_COMMAND]: (guildId) => {
-    const resumed = getPlayer(guildId)?.audio.unpause();
-    return resumed ? TEXT.resumed : TEXT.nothingPaused;
+    const done = !!getPlayer(guildId)?.audio.unpause();
+    return { done, reply: done ? TEXT.resumed : TEXT.nothingPaused };
   },
   [SKIP_COMMAND]: (guildId) => {
     const skipped = getPlayer(guildId)?.skip();
-    return skipped ? TEXT.skipped(skipped) : TEXT.nothingPlaying;
+    return { done: !!skipped, reply: skipped ? TEXT.skipped(skipped) : TEXT.nothingPlaying };
   },
   [STOP_COMMAND]: (guildId) => {
     const stopped = getPlayer(guildId)?.stop();
-    return stopped ? TEXT.stopped : TEXT.nothingPlaying;
+    return { done: !!stopped, reply: stopped ? TEXT.stopped : TEXT.nothingPlaying };
   },
 };
 
@@ -185,7 +192,7 @@ export async function handleSpoken(
     // Read before the skip, which ends the song and may leave the queue empty.
     const link = current?.link;
     const queueEmpty = !getPlayer(guildId)?.queue.length;
-    post(controls[SKIP_COMMAND](guildId));
+    post(controls[SKIP_COMMAND](guildId).reply);
     if (!link || !queueEmpty) return;
     // The skip worked, so a failed lookup is only logged.
     const video = await other(link).catch(console.error);
@@ -197,7 +204,7 @@ export async function handleSpoken(
         onDownload?.({ ...info, title: video.title, artist: video.artist })));
     return;
   }
-  post(controls[command.name](guildId));
+  post(controls[command.name](guildId).reply);
 }
 
 async function queue(message: Message<true>) {

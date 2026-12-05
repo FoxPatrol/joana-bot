@@ -99,7 +99,7 @@ The bot hears people talking, so these rules are part of the design:
 - The result of a recognized command, such as "play Africa", is posted in the text channel without naming the speaker, and the song name is sent to YouTube as a search. If no song is found, the message repeats the requested name. When the bot hears its name but no command, it posts nothing.
 - `!listen off` also keeps a person out of the log.
 - The song index saves the text of typed `!play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `!play`, without who asked.
-- The notice says that speech is turned into text on our machine and shown in the log, and that what it plays is posted and songs are looked up on YouTube.
+- The notice is short on purpose: it says the bot listens to everyone, audio is never saved, and `!listen off` opts out. The owner chose to leave out the log and YouTube details, to keep the chat quiet.
 
 Read the [Discord Developer Policy](https://support-dev.discord.com/hc/en-us/articles/8563934450327-Discord-Developer-Policy) before inviting the bot to a server you don't run. The page blocked automated access, so its rules on voice data are not confirmed here. Local recording and privacy laws may also apply.
 

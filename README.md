@@ -45,7 +45,7 @@ Speech is turned into text inside the bot's container. Phrases it does not recog
 
 ## Typed commands
 
-Type these in any text channel the bot can see: `!join`, `!leave`, `!play <song or YouTube link>`, `!pause`, `!resume`, `!skip`, `!stop`, `!queue`, `!listen on` and `!listen off`. The bot ignores all other messages, and never logs or saves them.
+Type these in any text channel the bot can see: `!join`, `!leave`, `!play <song or YouTube link>`, `!pause`, `!resume`, `!skip`, `!stop`, `!queue`, `!listen on`, `!listen off` and `!help`. The bot ignores all other messages, and never logs or saves them.
 
 ## Running
 
