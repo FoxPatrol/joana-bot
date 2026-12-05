@@ -24,6 +24,8 @@ const WAKE_TEXT = 'Joana, play Africa.';
 const SHOUTED_WAKE_TEXT = 'Hey JOANA';
 const OTHER_TEXT = 'Johnny is here.';
 const SILENT_TEXT = '';
+// Packets said after the half-second guess, so the final text is longer than the guess.
+const TAIL_PACKETS = 1;
 const FRAME_PACKET = new opus.OpusEncoder(DISCORD_SAMPLE_RATE, DISCORD_CHANNELS).encode(Buffer.alloc(FRAME_BYTES));
 const MALFORMED_PACKET = Buffer.from([0xff, 0xff, 0xff]);
 
@@ -242,9 +244,88 @@ test('a transcription that finishes after opting out is reported to neither onSp
   assert.equal(held.length, 1);
   held.shift()?.(WAKE_TEXT);
   await settle();
-  assert.equal(held.length, 1);
+  // The final text runs after opting out, but the model is not called for it.
+  assert.equal(held.length, 0);
+  assert.deepEqual(spoken, []);
+  assert.deepEqual(wakes, []);
+});
+
+test('audio queued before opting out never reaches the model', async (t) => {
+  const receiver = newReceiver(t);
+  // Each call waits until the test releases it. The calls are recorded by their samples.
+  const calls: Float32Array[] = [];
+  const held: Array<(text: string) => void> = [];
+  const transcribe: Transcribe = (samples) => {
+    calls.push(samples);
+    return new Promise((resolve) => held.push(resolve));
+  };
+  const { listener, wakes } = newListener(t, receiver, { transcribe });
+  const spoken: string[] = [];
+  listener.onSpeech = (_userId, text) => {
+    spoken.push(text);
+  };
+  t.after(() => optIn(USER_ID));
+  const stream = startSpeaking(receiver, USER_ID);
+  // The half-second guess starts and holds the queue.
+  await speak(stream, HALF_SECOND_PACKETS);
+  // The utterance goes on and ends, so its final text waits behind the guess.
+  await speak(stream, TAIL_PACKETS);
+  await endUtterance(stream);
+  optOut(USER_ID);
+  // Release the guess. The queued final must run without calling the model.
   held.shift()?.(WAKE_TEXT);
   await settle();
+  assert.deepEqual(calls.map((samples) => samples.length), [TRANSCRIPT_WINDOW_SAMPLES]);
   assert.deepEqual(spoken, []);
+  assert.deepEqual(wakes, []);
+  assert.equal(held.length, 0);
+});
+
+test('audio queued before opting out stays unused after opting back in', async (t) => {
+  const receiver = newReceiver(t);
+  // Each call waits until the test releases it. The calls are recorded by their samples.
+  const calls: Float32Array[] = [];
+  const held: Array<(text: string) => void> = [];
+  const transcribe: Transcribe = (samples) => {
+    calls.push(samples);
+    return new Promise((resolve) => held.push(resolve));
+  };
+  const { listener, wakes } = newListener(t, receiver, { transcribe });
+  const spoken: string[] = [];
+  listener.onSpeech = (_userId, text) => {
+    spoken.push(text);
+  };
+  t.after(() => optIn(USER_ID));
+  const stream = startSpeaking(receiver, USER_ID);
+  // The half-second guess starts and holds the queue.
+  await speak(stream, HALF_SECOND_PACKETS);
+  // The utterance goes on and ends, so its final text waits behind the guess.
+  await speak(stream, TAIL_PACKETS);
+  await endUtterance(stream);
+  // Opting back in before the queue runs must not make the queued audio usable again.
+  optOut(USER_ID);
+  optIn(USER_ID);
+  held.shift()?.(WAKE_TEXT);
+  await settle();
+  assert.deepEqual(calls.map((samples) => samples.length), [TRANSCRIPT_WINDOW_SAMPLES]);
+  assert.deepEqual(spoken, []);
+  assert.deepEqual(wakes, []);
+  assert.equal(held.length, 0);
+
+  // A new utterance after opting back in is transcribed as usual.
+  const next = startSpeaking(receiver, USER_ID);
+  await speak(next, HALF_SECOND_PACKETS);
+  assert.equal(held.length, 1);
+  held.shift()?.(TEXT);
+  await settle();
+  assert.deepEqual(spoken, [TEXT]);
+
+  // Ends the new utterance and releases its final text, so the shared queue is empty again.
+  await endUtterance(next);
+  await settle();
+  assert.equal(held.length, 1);
+  held.shift()?.(TEXT);
+  await settle();
+  assert.equal(held.length, 0);
   assert.deepEqual(wakes, []);
 });

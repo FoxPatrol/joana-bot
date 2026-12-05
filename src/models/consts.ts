@@ -5,8 +5,8 @@ export const PARAKEET_TOKENS_FILE = 'tokens.txt';
 export const PARAKEET_TYPE = 'nemo_transducer';
 export const PARAKEET_FEATURE_DIM = 80;
 export const PARAKEET_PROVIDER = 'cpu';
-// A third faster than one. Four gain little more.
-export const PARAKEET_THREADS = 2;
+// More threads spin-wait: two used 440% CPU for one speaker instead of 94%, for a third more speed. Measured 2026-12-05.
+export const PARAKEET_THREADS = 1;
 // "Joana" and "toca" in pieces from the model's tokens.txt. The model would otherwise write "Jonah" or "Donna" in
 // English, and often drop everything after the name when an English title follows "toca".
 export const PARAKEET_HINT_TOKENS = '▁Jo ana/▁to ca';

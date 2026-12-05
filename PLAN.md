@@ -119,7 +119,7 @@ Speech is turned into text on our machine. Measured on 2026-12-04 on the develop
 | Parakeet 110M, int8                     | 110M       | 131 MB  | 0.3 GB         | 0.08 s, one thread      | 24 of 60     | Used first. English only                                                      |
 | Qwen3-ASR 0.6B, int8                    | 600M       | 939 MB  | 1.6 GB         | 0.95 s                  | 22 of 60     | Sometimes answers in Chinese                                                  |
 
-The log transcribes a person's utterance again after each half second. With v3 and two threads, that takes 0.16 s for one second of speech, 0.6 s for five and 1.1 s for ten. On long speech the log therefore updates less often than every half second, and one speaker keeps up to two cores busy.
+The log transcribes a person's utterance again after each half second. With v3 and two threads, that takes 0.16 s for one second of speech, 0.6 s for five and 1.1 s for ten. On long speech the log therefore updates less often than every half second. Since 2026-12-05 Parakeet runs on one thread, because a second one spun and used 440% CPU for one speaker instead of 94%, and all speakers share one queue that runs one transcription at a time, final texts first. See [docs/speech-models.md](docs/speech-models.md).
 
 `SPEECH_MODEL` in `.env` picks the model. [docs/speech-models.md](docs/speech-models.md) has the steps and the rules for a swap. Voxtral was measured against v3 with them and failed: about 5 s to respond instead of 0.7 s, and fewer commands recognized. The [report](bench/results/2026-12-04-parakeet-voxtral.md) has all numbers.
 

@@ -2,6 +2,8 @@ import { AudioPlayerStatus, getVoiceConnection, VoiceConnectionStatus, type Voic
 import type { Message, VoiceBasedChannel } from 'discord.js';
 import {
   HELP_COMMAND,
+  ISO_TIME_END,
+  ISO_TIME_START,
   JOIN_COMMAND,
   LAST_TRACK_PATTERN,
   LEAVE_COMMAND,
@@ -72,6 +74,11 @@ async function joinableChannel(message: Message<true>) {
   await message.channel.send(channel ? TEXT.cantJoin(channel) : TEXT.joinFirst);
 }
 
+/** Current UTC time as HH:MM:SS.mmm, the same clock as the container log. */
+function clock() {
+  return new Date().toISOString().slice(ISO_TIME_START, ISO_TIME_END);
+}
+
 /** Joins the channel and listens there. Tells people so whenever the bot enters a channel. */
 async function connectAndListen(message: Message<true>, channel: VoiceBasedChannel) {
   const { guild } = message;
@@ -81,11 +88,22 @@ async function connectAndListen(message: Message<true>, channel: VoiceBasedChann
   const post = (text: string) => void message.channel.send(text).catch(console.error);
   // Other bots, such as music bots, must not trigger this one.
   const listener = listenerFor(connection, (userId) => guild.members.cache.get(userId)?.user.bot === false);
-  listener.onWake = (text) => void handleSpoken(connection, text, post).catch((error) => {
-    console.error('Spoken command failed:', error);
-    post(TEXT.somethingWrong);
-  });
-  listener.onSpeech = (userId, text) => console.log(`[${guild.name}] ${guild.members.cache.get(userId)?.displayName}: ${text}`);
+  // Delay counts from the last audio packet, so a final text includes the UTTERANCE_END_MS silence wait.
+  listener.onWake = (text, heardAt) => {
+    const log = (event: string) => console.log(`${clock()} [${guild.name}] Spoken ${event} ${Date.now() - heardAt} ms after the speech`);
+    // Set only when the utterance held a command, so "done" is never logged for talk the bot ignored.
+    let name: string | undefined;
+    void handleSpoken(connection, text, post, undefined, undefined, (recognized) => {
+      name = recognized;
+      log(`${name} recognized`);
+    })
+      .then(() => { if (name) log(`${name} done`); })
+      .catch((error) => {
+        console.error('Spoken command failed:', error);
+        post(TEXT.somethingWrong);
+      });
+  };
+  listener.onSpeech = (userId, text, heardAt) => console.log(`${clock()} [${guild.name}] ${guild.members.cache.get(userId)?.displayName}: ${text} (${Date.now() - heardAt} ms after the speech)`);
   if (entering) post(TEXT.listeningNotice);
   return connection;
 }
@@ -174,6 +192,7 @@ async function spokenPlayer(connection: VoiceConnection) {
 /** Runs the command in an utterance that has the wake word. Says nothing unless it is a command. */
 export async function handleSpoken(
   connection: VoiceConnection, text: string, post: (text: string) => void, find = findTrack, other = related,
+  recognized: (name: string) => void = () => {},
 ) {
   const guildId = connection.joinConfig.guildId;
   const current = getPlayer(guildId)?.current;
@@ -190,6 +209,7 @@ export async function handleSpoken(
   }
   // The text itself is not posted, because it may be private talk.
   if (!command) return;
+  recognized(command.name);
   // Tells the speaker the command was heard, before any slow lookup.
   await blip(connection);
   if (command.name === LEAVE_COMMAND) {

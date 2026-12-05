@@ -1,4 +1,5 @@
 import { escapeMarkdown, type VoiceBasedChannel } from "discord.js";
+import { StreamType } from "@discordjs/voice";
 import type { SpokenName, Track, TrackInfo } from "./types.ts";
 
 export const MUSIC_FOLDER = "music";
@@ -17,6 +18,11 @@ export const INDEX_TEMP_SUFFIX = ".tmp";
 export const YTDLP_COMMAND = "yt-dlp";
 // Used to find and cut the silence at the start and end of a download.
 export const FFMPEG_COMMAND = "ffmpeg";
+// Files that already hold Opus, played without the ffmpeg step. Keyed by extension.
+export const OPUS_STREAM_TYPES: Record<string, StreamType> = {
+  ".webm": StreamType.WebmOpus,
+  ".opus": StreamType.OggOpus,
+};
 // Of the yt-dlp clients tried on 2026-12-04, the only one that works without waiting 4 to 6 seconds for an ad.
 export const FAST_CLIENT_ARGS = [
   "--extractor-args",
@@ -113,6 +119,8 @@ export const WAKE_WORD = "joana";
 export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
 // Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.
 export const MAX_UTTERANCE_SAMPLES = 160_000;
+// Audio heard longer ago than this is dropped unread, so a backlog cannot delay new commands without end.
+export const MAX_TRANSCRIPT_DELAY_MS = 5_000;
 // The speech model writes the Portuguese "remove" as "Chmov" or "Chmów". Fixed before the log and the parser see it.
 export const MISHEARD_REMOVE_PATTERN = /(?<![\p{L}\p{N}])chm[oó][vw](?![\p{L}\p{N}])/giu;
 
@@ -263,6 +271,10 @@ function trackName(track: TrackInfo) {
   const link = track.link ? ` (<${track.link}>)` : "";
   return `**${escapeMarkdown(track.title)}**${artist}${link}`;
 }
+
+// Where HH:MM:SS.mmm starts and ends in an ISO date string, such as 2026-12-05T10:20:30.123Z.
+export const ISO_TIME_START = 11;
+export const ISO_TIME_END = 23;
 
 export const TEXT = {
   activity: "Invite me with !join",

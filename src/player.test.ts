@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { test, type TestContext } from 'node:test';
 import { AudioPlayerStatus, createAudioResource, StreamType, type AudioResource } from '@discordjs/voice';
 import { MAX_STATUS_LENGTH } from './consts.ts';
-import { GuildPlayer, status } from './player.ts';
+import { GuildPlayer, opusInputType, status } from './player.ts';
 import type { Track } from './types.ts';
 
 const GOOD_SOURCE = 'good';
@@ -175,5 +175,24 @@ for (const { position, removed, queue } of REMOVE_CASES) {
     player.add(SECOND);
     assert.equal(player.remove(position), removed);
     assert.deepEqual(player.queue, queue);
+  });
+}
+
+const CACHED_WEBM = 'cache/a.webm';
+const UPPER_WEBM = 'music/A.WEBM';
+const OGG_OPUS = 'music/a.opus';
+const MP3 = 'music/a.mp3';
+
+// An undefined input type means ffmpeg decodes the file, so the source must not be an Opus type.
+const OPUS_INPUT_CASES: { name: string; source: string; inputType: StreamType | undefined }[] = [
+  { name: 'a cached webm is read as WebmOpus', source: CACHED_WEBM, inputType: StreamType.WebmOpus },
+  { name: 'an upper-case WEBM extension is read as WebmOpus', source: UPPER_WEBM, inputType: StreamType.WebmOpus },
+  { name: 'an opus file is read as OggOpus', source: OGG_OPUS, inputType: StreamType.OggOpus },
+  { name: 'an mp3 file has no input type, so ffmpeg decodes it', source: MP3, inputType: undefined },
+];
+
+for (const { name, source, inputType } of OPUS_INPUT_CASES) {
+  test(name, () => {
+    assert.equal(opusInputType(source), inputType);
   });
 }

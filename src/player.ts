@@ -8,6 +8,8 @@ import {
   type AudioResource,
   type VoiceConnection,
 } from '@discordjs/voice';
+import { createReadStream } from 'node:fs';
+import { extname } from 'node:path';
 import { Readable } from 'node:stream';
 import {
   BLIP_TIMEOUT_MS,
@@ -16,12 +18,23 @@ import {
   BLIP_VOLUME,
   MAX_MISSED_FRAMES,
   MAX_STATUS_LENGTH,
+  OPUS_STREAM_TYPES,
   TEXT,
 } from './consts.ts';
 import type { Track } from './types.ts';
 
 /** Sets the bot's Discord status. index.ts replaces it once the client exists. */
 export const status = { show: (_text: string): void => {} };
+
+export function opusInputType(source: string): StreamType | undefined {
+  return OPUS_STREAM_TYPES[extname(source).toLowerCase()];
+}
+
+function loadTrack(source: string): AudioResource {
+  // Opus goes out as is, no ffmpeg re-encode. shortcut: assumes .webm holds Opus, as YouTube's does; probe with demuxProbe if a webm with Vorbis ever shows up.
+  const inputType = opusInputType(source);
+  return inputType ? createAudioResource(createReadStream(source), { inputType }) : createAudioResource(source);
+}
 
 export class GuildPlayer {
   current?: Track;
@@ -32,7 +45,7 @@ export class GuildPlayer {
   readonly #load: (source: string) => AudioResource;
 
   // Tests pass their own loader, because the default one needs ffmpeg.
-  constructor(load = (source: string): AudioResource => createAudioResource(source)) {
+  constructor(load = loadTrack) {
     this.#load = load;
     this.audio.on('error', (error) => console.error('Playback failed:', error));
     this.audio.on('stateChange', (old, now) => {

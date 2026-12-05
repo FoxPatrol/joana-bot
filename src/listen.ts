@@ -15,12 +15,14 @@ import type { Transcribe } from './types.ts';
 
 /** People who used !listen off, in any server. Kept in memory, so a restart forgets them. */
 const optedOut = new Set<string>();
+/** How many times each person used !listen off, so audio heard before one is never used. */
+const optOuts = new Map<string, number>();
 
 export class Listener {
-  /** Runs once for each utterance whose final text has the wake word. */
-  onWake: (text: string) => void = () => {};
-  /** Runs after each half second of someone's speech, with the text of the utterance so far. */
-  onSpeech: (userId: string, text: string) => void = () => {};
+  /** Runs once for each utterance whose final text has the wake word. heardAt: when its last audio arrived, ms since epoch. */
+  onWake: (text: string, heardAt: number) => void = () => {};
+  /** Runs after each half second of someone's speech, with the text of the utterance so far. heardAt: when its last audio arrived, ms since epoch. */
+  onSpeech: (userId: string, text: string, heardAt: number) => void = () => {};
   readonly #receiver: VoiceReceiver;
   readonly #transcribe: Transcribe;
 
@@ -50,11 +52,14 @@ export class Listener {
   #listen(userId: string) {
     // Made before subscribing, so a failure leaves no subscription behind.
     const decoder = new opus.OpusEncoder(SPEECH_SAMPLE_RATE, SPEECH_CHANNELS);
-    // A transcription may finish after !listen off, so check again before using it.
+    // Queued audio may wait past !listen off, even past a quick !listen on, so every step checks that no
+    // opt-out happened since this audio was heard. The model then never runs on it; '' reports nothing.
+    const optOutsBefore = optOuts.get(userId);
+    const allowed = () => optOuts.get(userId) === optOutsBefore;
     const transcript = new LiveTranscript(
-      this.#transcribe,
-      (text) => { if (!optedOut.has(userId)) this.onSpeech(userId, text); },
-      (text) => { if (!optedOut.has(userId) && words(text).includes(WAKE_WORD)) this.onWake(text); },
+      async (samples) => (allowed() ? this.#transcribe(samples) : ''),
+      (text, heardAt) => { if (allowed()) this.onSpeech(userId, text, heardAt); },
+      (text, heardAt) => { if (allowed() && words(text).includes(WAKE_WORD)) this.onWake(text, heardAt); },
     );
     const stream = this.#receiver.subscribe(userId, {
       end: { behavior: EndBehaviorType.AfterInactivity, duration: UTTERANCE_END_MS },
@@ -82,6 +87,7 @@ const listeners = new Map<string, Listener>();
 
 export function optOut(userId: string) {
   optedOut.add(userId);
+  optOuts.set(userId, (optOuts.get(userId) ?? 0) + 1);
   for (const listener of listeners.values()) listener.stop(userId);
 }
 

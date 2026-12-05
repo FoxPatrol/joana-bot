@@ -67,6 +67,7 @@ const SKIPPED_CURRENT_WITH_LINK = `Skipped **Current** (<${CURRENT_LINK}>).`;
 const DOWNLOADING_RELATED = `Now playing: **${RELATED_TITLE}** by ${RELATED_ARTIST} - downloading music, will start in a few seconds.`;
 const MODEL_CONFIDENCE = 0.9;
 const OTHER_SONG_LABEL = 'play a different song';
+const EVERYDAY_LABEL = 'everyday conversation';
 const PLAY_SPECIFIC_SONG_LABEL = 'play a specific song or artist';
 const YOUNG_BLOOD_TEXT = 'Joana, add young blood.';
 const YOUNG_BLOOD_QUERY = 'young blood';
@@ -298,6 +299,37 @@ test('a spoken leave destroys the connection and posts that it left', async (t) 
   assert.equal(connection.state.status, VoiceConnectionStatus.Destroyed);
   assert.deepEqual(posts, [LEFT_TEXT]);
 });
+
+const RECOGNIZED_CASES: {
+  name: string;
+  text: string;
+  setup?: (t: TestContext, connection: VoiceConnection) => unknown;
+  names: string[];
+}[] = [
+  {
+    name: 'a known command calls recognized once with its name',
+    text: PAUSE_TEXT,
+    setup: (_t, connection) => playingPlayer(connection),
+    names: [PAUSE_COMMAND],
+  },
+  {
+    name: 'a wake-word phrase with no command never calls recognized',
+    text: NO_COMMAND,
+    setup: (t) => answerWith(t, EVERYDAY_LABEL, MODEL_CONFIDENCE),
+    names: [],
+  },
+];
+
+for (const { name, text, setup, names } of RECOGNIZED_CASES) {
+  test(name, async (t) => {
+    quiet(t);
+    const connection = await connectionFor(t);
+    await setup?.(t, connection);
+    const recognized: string[] = [];
+    await handleSpoken(connection, text, recorder().post, undefined, undefined, (heard) => void recognized.push(heard));
+    assert.deepEqual(recognized, names);
+  });
+}
 
 const PLAY_CASES: {
   name: string;

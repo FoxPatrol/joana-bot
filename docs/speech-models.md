@@ -25,7 +25,7 @@ One speech-to-text model on our own machine writes the log, and its text decides
 1. **Build.** Compose passes it to the `Dockerfile`, which takes the files from the stage `model-<name>` and puts them in `models/speech`. The image holds only that model, and keeps its name in `IMAGE_SPEECH_MODEL`, which is what the bot reads. Without the setting, the `Dockerfile` default is used.
 2. **Start.** `loadTranscriber` imports the matching file from `src/models/` and loads the model once, before the bot logs in.
 
-Everything after that sees one function, `Transcribe`: 16 kHz mono samples of one utterance in, text out. `LiveTranscript` calls it after each half second of speech and once more at the end. It then fixes words any model mishears the same way, such as "Chmov" for the Portuguese "remove" (`MISHEARD_REMOVE_PATTERN`), so the log and the parser both see the right word.
+Everything after that sees one function, `Transcribe`: 16 kHz mono samples of one utterance in, text out. `LiveTranscript` asks for it after each half second of speech and once more at the end. All speakers share one queue, which runs one transcription at a time: final texts (the end of an utterance) go first, oldest first. When a transcription's turn comes and its audio was heard more than `MAX_TRANSCRIPT_DELAY_MS` (5 s) ago, it is dropped unread, and the log counts it without its text. A half-second update, which only feeds the log, runs when no final text waits, and only the newest one for each utterance is kept. `LiveTranscript` then fixes words any model mishears the same way, such as "Chmov" for the Portuguese "remove" (`MISHEARD_REMOVE_PATTERN`), so the log and the parser both see the right word. Each text also carries the time its last audio arrived, so the log can show how long after the speech it was written, and when a spoken command was done.
 
 ### Swap to a model the bot already has
 
@@ -96,7 +96,8 @@ A new model becomes the default only when it passes all of these.
 
 ## Invariants and contracts
 
-- A `Transcribe` must cope with calls that overlap, because each speaker has their own `LiveTranscript`. Parakeet runs them at the same time. Voxtral's library puts them in a queue.
+- `LiveTranscript` never calls `Transcribe` twice at once, for any number of speakers. A model's own threads are the only parallel work, which keeps the CPU it uses bounded.
+- Commands and the wake word come only from final texts. A final text waits at most `MAX_TRANSCRIPT_DELAY_MS` after its audio. Past that it is dropped, so a command said while the queue is that far behind is lost on purpose.
 - The hints, which are the words a model is told to expect, belong to the model's own file. The rest of the bot only looks for "joana" in the text.
 - `bench/clips` holds only computer-generated voices. Never add recordings of people from a call. See "Privacy" in `PLAN.md`.
 - `bench/voice` holds only recordings that the person speaking made on purpose and agreed to have in the repo.
@@ -111,6 +112,8 @@ A new model becomes the default only when it passes all of these.
 - **Limitation:** Voxtral is available but not usable as it is. It takes about 5 s for each command on our CPU, and never wakes the bot in English, because it writes "Joanna" or "Jonah". See the [report](../bench/results/2026-12-04-parakeet-voxtral.md).
 - **Limitation:** Voxtral returns no text for very quiet audio. Making it louder first fixed this in three clips of three.
 - **Limitation:** changing `SPEECH_MODEL` needs a rebuild, since the image holds one model. `docker compose restart` is not enough.
+- **Limitation:** with several people talking, a command waits behind the final texts queued before it, about 0.2 to 0.3 s each, and the log updates less often.
+- **Trap:** ONNX threads beyond the first spin while they wait. Raising `PARAKEET_THREADS` multiplies CPU far more than speed, so measure CPU, not only time.
 - **Limitation:** `Transcribe` takes a whole utterance, so a model that can write while someone speaks starts over on each call.
 - **Trap:** the `npmmirror.com` registry lacks one optional package of `transcribe-cpp`, which leaves a broken `package-lock.json` and makes `npm ci` fail with "Invalid Version". Install with `--registry https://registry.npmjs.org`.
 
@@ -122,6 +125,9 @@ A new model becomes the default only when it passes all of these.
 - 2026-12-04: the clips are stored in the repo, so later models are measured on exactly the same sound. Rejected: generating them again, which gives different audio each time.
 - 2026-12-04: Parakeet gets 0.3 s of silence before and after each utterance. With the hint below and the new spellings in `PLAY_PATTERN`, right commands on the 20 clips in `bench/voice` went from 14 to 20, and the response got 0.08 s slower. Between 0.2 and 0.5 s made little difference on changed copies of the clips (cut shorter, louder, quieter, noisy). On the originals, 0.3 s got all 20 right, and 0.25 s and 0.4 s did not. Rejected: fine-tuning, because 20 clips of one voice are too few and training needs an NVIDIA card.
 - 2026-12-04: Parakeet is told to expect "toca" as well as "Joana". Before the silence was added, this took right commands in `bench/voice` from 14 to 16. This was measured with a one-time script that is not in the repo. Rejected: also hinting "põe" and "mete", making the sound louder, and a penalty for writing nothing (`blankPenalty`), because none was clearly better.
+- 2026-12-05: Parakeet runs on one thread. Two threads used 440% CPU for one speaker against 94%, for about a third more speed, and the load made the music stutter. Rejected: two threads, as measured on 2026-12-04 for speed alone.
+- 2026-12-05: one transcription at a time for all speakers, with final texts first. This caps speech at about one core. Rejected: each speaker transcribing in parallel, which used one model run per speaker.
+- 2026-12-05: audio heard more than 5 s ago is dropped unread, oldest first. With many speakers the delay from speech to command reached 5 s and more, and a command that late is no longer useful. Rejected: keeping every final text, which let the backlog grow without end.
 
 ## Related
 
