@@ -12,7 +12,8 @@
     "stop": "docker compose down",
     "check": "tsc --noEmit",
     "test": "tsx --test src/*.test.ts bench/*.test.ts",
-    "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts"
+    "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts",
+    "compare": "docker compose run --rm --no-deps --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts"
   },
   "dependencies": {
     "@discordjs/opus": "^0.11.0",

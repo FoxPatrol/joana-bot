@@ -26,7 +26,7 @@ Disliking a song or asking for another one gives the command "other". It skips t
 
 ### Change what it recognizes
 
-Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it needs no rebuild. Then try at least 50 phrases in both languages, half of them ordinary talk, because small changes in wording matter a lot: the first labels tried got 15 of 28 right, and the ones in use 25 of 28.
+Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it needs no rebuild. Then run `npm run compare`, which tries 189 phrases in both languages, and add new ones that nobody tuned for, because small changes in wording matter a lot: the first labels tried got 15 of 28 right, and the ones in use 25 of 28.
 
 ## Key files
 
@@ -39,6 +39,7 @@ Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it
 | `src/youtube.ts::related` | Picks a song from YouTube's mix |
 | `intent/server.py` | The HTTP service around the model |
 | `intent/Dockerfile` | Pins the model and its libraries |
+| `intent/eval/compare.ts` | Compares the word list, the model and both, on `phrases.json` |
 
 ## Invariants and contracts
 
@@ -56,7 +57,7 @@ Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it
   | 64 phrases, 28 of them used to choose the labels | 52 | 0 of 30 |
   | 40 phrases written after the labels were chosen | 31 | 4 of 19 |
 
-  The limit of 0.25 was chosen after seeing all of these, so expect slightly worse. The script was used once and is not in the repo.
+  The limit of 0.25 was chosen after seeing all of these, so expect slightly worse. `npm run compare` repeats the test with the current word list.
 - **Limitation:** "Joana, this game is so bad" skips the song, because the model mostly hears "bad".
 - **Limitation:** "Joana, stop the music for a second" stops instead of pausing, which also clears the queue. Five of the 104 phrases led to a wrong command.
 - **Limitation:** it cannot find song names. It found none in five phrases such as "Joana, how about Bohemian Rhapsody?", so playing a named song needs a pattern.
@@ -67,6 +68,7 @@ Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it
 
 - 2026-12-05: a model that picks from a list, because it is fast and cannot invent commands. Rejected: a chat model such as Qwen3.5, which writes its answer word by word, and Jev, which runs in the cloud.
 - 2026-12-05: one model decides both whether the bot is meant and what is wanted, because two in a row add up their errors. Labels for ordinary talk do the first part.
+- 2026-12-05: the word list stays first, because the model alone got 30 of 65 direct commands right and cannot find song names. Rejected: using only the model.
 - 2026-12-05: its own container, because it needs Python and PyTorch, and a crash must not stop the music.
 
 ## Related

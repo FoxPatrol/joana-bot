@@ -44,6 +44,7 @@ npm run dev      # run the bot in Docker, restarting on edits (needs DISCORD_TOK
 npm start        # run the bot in Docker in the background, as deployed
 npm stop         # stop and remove the bot's container
 npm run check    # type check; there is no build step
+npm run compare  # word list against intent model on saved phrases; needs the intent container running
 npm test         # src/*.test.ts with node:test, no Discord connection or .env needed
 ```
 
