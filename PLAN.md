@@ -38,13 +38,17 @@ flowchart LR
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
 4. **Parse.** Simple patterns match five commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. No LLM is needed.
 
-   | Command | English | Portuguese                     |
-   | ------- | ------- | ------------------------------ |
-   | Play    | play    | toca, põe, mete                |
-   | Pause   | pause   | pausa, faz pausa               |
-   | Resume  | resume  | continua, retoma               |
-   | Skip    | skip    | salta, próxima, passa à frente |
-   | Stop    | stop    | para                           |
+   | Command | English                                | Portuguese                                               |
+   | ------- | -------------------------------------- | -------------------------------------------------------- |
+   | Play    | play, put on, start, I want to hear    | toca, põe, mete, começa, bota, coloca, quero ouvir       |
+   | Pause   | pause, put on pause                    | pausa, faz pausa, mete em pausa                          |
+   | Resume  | resume, continue, play the music       | continua, retoma, volta a tocar, toca a música           |
+   | Skip    | skip, next, change the song            | salta, próxima, mete outra, muda de música, passa à frente |
+   | Stop    | stop, turn off the music               | para, desliga a música                                   |
+
+   After a control verb only filler words may follow, such as "this song" or "esta merda". Anything else is ordinary talk.
+
+   English verbs also work with Portuguese endings, such as "playa", "stopa", "resuma" and "skipa".
 
    English past tense counts too, because the model often writes "Joana paused the music".
 

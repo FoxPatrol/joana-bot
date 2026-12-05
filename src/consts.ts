@@ -99,26 +99,68 @@ export const LISTEN_ON = "on";
 export const LISTEN_OFF = "off";
 
 // The model often puts an English command in the past tense: "Joana paused the music."
-const CALL = String.raw`\bjoana[^\p{L}\p{N}]+(?:(?:(?:can|could|would|will) you|podes?)\s+)?(?:(?:please|por favor)[,\s]+)?`;
+const POLITE = "please|por favor|(?:se )?faz favor";
+// Any number of these may come between the name and the verb: "Joana, olha, podes por favor saltar".
+const OPENERS = [
+  POLITE,
+  "(?:can|could|would|will) you|just|now|then|ok|okay|hey",
+  "podes?|podias|consegues|agora|então|olha|vá|lá|pá",
+].join("|");
+const CALL = String.raw`\bjoana[^\p{L}\p{N}]+(?:(?:${OPENERS})[^\p{L}\p{N}]+)*`;
+const PLAY_VERBS = [
+  "play(?:ed|s)?|pl(?:ay|ai|ei)ar?|put on|put(?= some )|start(?: playing)?",
+  "(?:i want to|i wanna|let's) (?:hear|listen to|play)",
+  "toca[rs]?|toque|toka|talka|põe|pões|pôr|point?|mete[rs]?|met|matt",
+  // "Por" is how the model may write "pôr", but alone it also starts "por acaso".
+  "(?<=podes? )por",
+  "come[çc]ar?(?: com)?|botar?|colocar?|(?:quero|queria|queremos) ouvir",
+].join("|");
+// English verbs also work with Portuguese endings, such as "playa", "stopa" and "skipa", in the spellings the model may use.
 // Before an English title it also writes "toca" as "toka" or "talka", "põe" as "poin" or "point", and "mete" as "met" or "matt".
 export const PLAY_PATTERN = new RegExp(
-  String.raw`${CALL}(?:play(?:ed|s)?|tocar?|toka|talka|põe|point?|mete?|matt)[,\s]+(?:a música\s+)?(.+?)(?:[,\s]+(?:please|por favor))?[^\p{L}\p{N}]*$`,
+  String.raw`${CALL}(?:${PLAY_VERBS})(?:-me|-nos)?[,\s]+(?:a tocar\s+)?(?:(?:aí|lá)\s+(?=(?:o|a|os|as|uma?|uns|umas)\s))?(?:a música\s+)?(.+?)(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
   "iu",
 );
 // Only filler may follow, so "Joana stopped by yesterday" is not a command.
-const FILLER =
-  "the|this|that|it|song|track|music|playing|please|a|esta|essa|música|de|tocar|por favor";
+// A lone "o" is left out, so the unfinished "Joana, para o" does not stop the music.
+const FILLER = [
+  POLITE,
+  "the|this|that|it|one|song|track|tune|music|thing|playing",
+  "now|right now|already|again|here|for (?:a|one) (?:bit|moment|minute|second|sec)",
+  "fucking|damn|stupid|shit|crap|bullshit|thanks|thank you|man|bro",
+  "a|esta|essa|isto|isso|música|musica|faixa|canção|malha|coisa|(?:o|este|esse) (?:som|tema)|de|tocar",
+  "com (?:a|esta|essa) (?:música|merda)",
+  "agora|já|aí|lá|então|outra vez|de novo|(?:por )?um (?:bocado|pouco|momento|segundo|minuto)",
+  "merda|porra|porcaria|treta|bosta|caralho|foda-se|pá|mano|obrigad[oa]",
+].join("|");
+// Verbs that play a song, unless a control word such as "pausa" or "próxima" follows.
+const PUT = "toca[rs]?|toque|mete[rs]?|põe|pôr|botar?|colocar?";
 const control = (verbs: string) =>
   new RegExp(
     String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`,
     "iu",
   );
 export const CONTROL_PATTERNS: Record<ControlName, RegExp> = {
-  [PAUSE_COMMAND]: control("pause[ds]?|pausar?|faz(?:er)? (?:uma )?pausa"),
-  [RESUME_COMMAND]: control("resume[ds]?|continuar?|retomar?"),
-  [SKIP_COMMAND]: control("skip(?:s|ped)?|saltar?|próxima|passar? [àa] frente"),
+  [PAUSE_COMMAND]: control(
+    `pause[ds]?|pausar?|(?:faz(?:er)?|dá|${PUT}) (?:(?:isto|isso|a música) )?(?:uma |em )?pausa|put (?:(?:it|this|the (?:song|music)) )?on pause`,
+  ),
+  // "Play the music" names no song, so it means the paused one.
+  [RESUME_COMMAND]: control(
+    `resume[ds]?|resum(?:ar?|ir)|continue[ds]?|continuar?|retomar?|unpause[ds]?|despausar?|keep (?:playing|going)|start|come[çc]ar?|voltar? a tocar|tirar? (?:a|da) pausa|play the music|(?:${PUT}) a música`,
+  ),
+  // The model also writes "skipa" as "sequipa".
+  [SKIP_COMMAND]: control(
+    [
+      "(?:(?:faz|dá|mete) (?:um )?)?skip(?:s|ped)?(?: to)?(?: the next)?|(?:s|es|is|se)(?:k|c|qu)ipp?(?:ar?|e)",
+      "(?:(?:play |put on |go to )?the )?next|(?:play|put on) another (?:one|song)|change (?:the|this) (?:song|music|track)",
+      `saltar?|avançar?|pular?|passar? [àa] frente|(?:(?:${PUT}|passar?|saltar?|avançar?) )?(?:(?:para )?[àa] )?(?:pr[óo]xima|seguinte)`,
+      `(?:${PUT}) outra(?: música)?|(?:mudar?|trocar?) (?:de|a|esta|essa) (?:música|faixa)`,
+    ].join("|"),
+  ),
   // The model also writes "para" as "pra" or "pare".
-  [STOP_COMMAND]: control("stop(?:s|ped)?|p[aá]ra|parar|pare|pra"),
+  [STOP_COMMAND]: control(
+    "stop(?:s|ped)?|(?:s|es|is)topp?(?:ar?|e)|p[aá]ra(?: tudo)?|parar|pare|pra|turn (?:off (?:the|this) (?:song|music)|(?:the|this) (?:song|music) off)|(?:desligar?|tirar?) (?:(?:a|esta|essa) (?:música|merda)|o som)",
+  ),
 };
 
 function trackName(track: TrackInfo) {
