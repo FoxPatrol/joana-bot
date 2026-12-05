@@ -33,13 +33,15 @@ The bot listens for "Joana" from everyone in its voice channel, and posts a noti
 - "Joana, pause", "resume", "skip" or "stop"
 - In Portuguese: "Joana, toca Garota de Ipanema", "pausa", "continua", "próxima" or "para a música"
 
+You can also just tell it what you want while a song plays, such as "Joana, I hate this song" or "Joana, no more music". A small model on your machine guesses what you mean. It is right about 4 times in 5, see [docs/intent-model.md](docs/intent-model.md).
+
 Say English song titles with the English "play". In a Portuguese sentence the bot usually misspells them.
 
 The bot posts what it did, such as the song it plays or adds to the queue. If it heard its name but no command, it posts nothing. A song that should start right away but is not saved yet takes about 10 seconds to download, and the message says so.
 
 Its log shows what each person says, with their name. It checks after each half second of speech, and prints the phrase again when its words change. `npm run dev` shows the log, and so does `docker compose logs --follow`. Docker keeps the last 1 MB of it.
 
-Speech is turned into text inside the bot's container. Audio is never saved. Only commands leave the container: their results are posted in the Discord text channel, and songs are looked up on YouTube. `!listen off` stops it listening to you, and keeps you out of the log, until you use `!listen on` or the bot restarts.
+Speech is turned into text inside the bot's container. Phrases it does not recognize go to a second container on the same machine, which works out what they mean. Audio is never saved. Only commands leave the machine: their results are posted in the Discord text channel, and songs are looked up on YouTube. `!listen off` stops it listening to you, and keeps you out of the log, until you use `!listen on` or the bot restarts.
 
 ## Typed commands
 

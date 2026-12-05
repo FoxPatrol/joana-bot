@@ -1,5 +1,5 @@
 import { escapeMarkdown, type VoiceBasedChannel } from "discord.js";
-import type { ControlName, Track, TrackInfo } from "./types.ts";
+import type { SpokenName, Track, TrackInfo } from "./types.ts";
 
 export const MUSIC_FOLDER = "music";
 export const AUDIO_EXTENSIONS = [
@@ -27,6 +27,10 @@ export const DOWNLOAD_TIMEOUT_MS = 30_000;
 // yt-dlp syntax; one hour.
 export const VIDEO_FILTER = "!is_live & duration <= 3600";
 export const YOUTUBE_WATCH_URL = "https://www.youtube.com/watch?v=";
+// YouTube's mix for a video is the playlist RD plus the video's ID.
+export const YOUTUBE_MIX_PARAM = "&list=RD";
+// Item 1 of the mix is the song itself.
+export const RELATED_ITEMS = "2:11";
 export const YOUTUBE_HOSTS = [
   "youtube.com",
   "www.youtube.com",
@@ -92,6 +96,7 @@ export const PLAY_COMMAND = "play";
 export const PAUSE_COMMAND = "pause";
 export const RESUME_COMMAND = "resume";
 export const SKIP_COMMAND = "skip";
+export const OTHER_COMMAND = "other";
 export const STOP_COMMAND = "stop";
 export const QUEUE_COMMAND = "queue";
 export const LISTEN_COMMAND = "listen";
@@ -140,7 +145,7 @@ const control = (verbs: string) =>
     String.raw`${CALL}(?:${verbs})(?:[,\s]+(?:${FILLER}))*[^\p{L}\p{N}]*$`,
     "iu",
   );
-export const CONTROL_PATTERNS: Record<ControlName, RegExp> = {
+export const CONTROL_PATTERNS: Record<SpokenName, RegExp> = {
   [PAUSE_COMMAND]: control(
     `pause[ds]?|pausar?|(?:faz(?:er)?|dá|${PUT}) (?:(?:isto|isso|a música) )?(?:uma |em )?pausa|put (?:(?:it|this|the (?:song|music)) )?on pause`,
   ),
@@ -152,15 +157,43 @@ export const CONTROL_PATTERNS: Record<ControlName, RegExp> = {
   [SKIP_COMMAND]: control(
     [
       "(?:(?:faz|dá|mete) (?:um )?)?skip(?:s|ped)?(?: to)?(?: the next)?|(?:s|es|is|se)(?:k|c|qu)ipp?(?:ar?|e)",
-      "(?:(?:play |put on |go to )?the )?next|(?:play|put on) another (?:one|song)|change (?:the|this) (?:song|music|track)",
+      "(?:(?:play |put on |go to )?the )?next|change (?:the|this) (?:song|music|track)",
       `saltar?|avançar?|pular?|passar? [àa] frente|(?:(?:${PUT}|passar?|saltar?|avançar?) )?(?:(?:para )?[àa] )?(?:pr[óo]xima|seguinte)`,
-      `(?:${PUT}) outra(?: música)?|(?:mudar?|trocar?) (?:de|a|esta|essa) (?:música|faixa)`,
+      "(?:mudar?|trocar?) (?:de|a|esta|essa) (?:música|faixa)",
     ].join("|"),
   ),
-  // The model also writes "para" as "pra" or "pare".
-  [STOP_COMMAND]: control(
-    "stop(?:s|ped)?|(?:s|es|is)topp?(?:ar?|e)|p[aá]ra(?: tudo)?|parar|pare|pra|turn (?:off (?:the|this) (?:song|music)|(?:the|this) (?:song|music) off)|(?:desligar?|tirar?) (?:(?:a|esta|essa) (?:música|merda)|o som)",
+  // Plays something else, so the skipped song may be replaced by a related one.
+  [OTHER_COMMAND]: control(
+    `(?:play|put|put on) (?:another (?:one|song)|something (?:else|different))|(?:${PUT}) (?:outra(?: música)?|algo diferente)`,
   ),
+  // The model also writes "para" as "pra" or "pare", and "cala-te" as "cala de" or "call it".
+  [STOP_COMMAND]: control(
+    "stop(?:s|ped)?|cala(?:[- ][td]e)?|call it|(?:s|es|is)topp?(?:ar?|e)|p[aá]ra(?: tudo)?|parar|pare|pra|turn (?:off (?:the|this) (?:song|music)|(?:the|this) (?:song|music) off)|(?:desligar?|tirar?) (?:(?:a|esta|essa) (?:música|merda)|o som)",
+  ),
+};
+
+// The name at the start, after at most one of these words. "I told Joana that..." talks about her, not to her.
+export const ADDRESSED_PATTERN = new RegExp(
+  String.raw`^(?:(?:hey|ok|okay|oi|olá|ó|olha)[^\p{L}\p{N}]+)?joana(?![\p{L}\p{N}])`,
+  "iu",
+);
+export const INTENT_URL = "http://intent:8000";
+export const INTENT_TIMEOUT_MS = 3_000;
+// Below this it was mostly wrong in tests.
+export const INTENT_MIN_CONFIDENCE = 0.25;
+export const INTENT_CONFIDENCE_DECIMALS = 2;
+// The wording decides how well the model does, and the labels without a command catch ordinary talk.
+export const INTENT_COMMANDS: Record<string, SpokenName | undefined> = {
+  change_song: OTHER_COMMAND,
+  bad_song: OTHER_COMMAND,
+  pause_music: PAUSE_COMMAND,
+  resume_music: RESUME_COMMAND,
+  stop_music: STOP_COMMAND,
+  shut_up: STOP_COMMAND,
+  enough_music: STOP_COMMAND,
+  good_song: undefined,
+  unrelated_conversation: undefined,
+  talking_about_a_person: undefined,
 };
 
 function trackName(track: TrackInfo) {
@@ -197,7 +230,7 @@ export const TEXT = {
   nothingPlaying: "Nothing is playing.",
   nothingPaused: "Nothing is paused.",
   listeningNotice:
-    'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
+    'I listen to everyone in my voice channel. What you say is turned into text on my own machine and shown in my log with your name, where my owner can read it. Audio is never saved. Say "Joana, play" and a song, or "Joana, pause", "resume", "skip" or "stop". In Portuguese: "toca", "pausa", "continua", "próxima" or "para a música". Or just tell me, such as "Joana, I hate this song". I post what I play in this chat, and look up songs on YouTube. Nothing else leaves my machine. Use !listen off if you don\'t want this.',
   listeningOn:
     "I'm listening when you speak. What you say appears in my log with your name.",
   listeningOff:

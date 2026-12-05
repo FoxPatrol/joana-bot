@@ -1,4 +1,4 @@
-import type { PAUSE_COMMAND, PLAY_COMMAND, RESUME_COMMAND, SKIP_COMMAND, STOP_COMMAND } from './consts.ts';
+import type { OTHER_COMMAND, PAUSE_COMMAND, PLAY_COMMAND, RESUME_COMMAND, SKIP_COMMAND, STOP_COMMAND } from './consts.ts';
 
 export interface Track {
   title: string;
@@ -23,5 +23,8 @@ export type Transcribe = (samples: Float32Array) => Promise<string>;
 
 export type ControlName = typeof PAUSE_COMMAND | typeof RESUME_COMMAND | typeof SKIP_COMMAND | typeof STOP_COMMAND;
 
+/** A name a spoken text can give without a song. */
+export type SpokenName = ControlName | typeof OTHER_COMMAND;
+
 /** A command said with the wake word. */
-export type SpokenCommand = { name: typeof PLAY_COMMAND; query: string } | { name: ControlName };
+export type SpokenCommand = { name: typeof PLAY_COMMAND; query: string } | { name: SpokenName };

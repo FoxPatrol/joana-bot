@@ -26,6 +26,8 @@ flowchart LR
   W -->|yes| P[Command parser]
   C[Typed commands] --> Q[Player and queue]
   P --> Q
+  P -->|no pattern matches| I[Intent model<br/>runs locally]
+  I --> Q
   Q -->|search| M[Music folder<br/>and saved songs]
   M -->|not found| Y[YouTube<br/>through yt-dlp]
   Y -->|save| M
@@ -36,15 +38,16 @@ flowchart LR
 1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.5 seconds of silence and is capped at 10 seconds.
 2. **Transcribe.** A local speech-to-text model writes everything said to the log. Audio never leaves the machine.
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
-4. **Parse.** Simple patterns match five commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. No LLM is needed.
+4. **Parse.** Simple patterns match six commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. When no pattern matches while a song is loaded, a small local model works out what is wanted, see [docs/intent-model.md](docs/intent-model.md).
 
    | Command | English                                | Portuguese                                               |
    | ------- | -------------------------------------- | -------------------------------------------------------- |
    | Play    | play, put on, start, I want to hear    | toca, põe, mete, começa, bota, coloca, quero ouvir       |
    | Pause   | pause, put on pause                    | pausa, faz pausa, mete em pausa                          |
    | Resume  | resume, continue, play the music       | continua, retoma, volta a tocar, toca a música           |
-   | Skip    | skip, next, change the song            | salta, próxima, mete outra, muda de música, passa à frente |
-   | Stop    | stop, turn off the music               | para, desliga a música                                   |
+   | Skip    | skip, next, change the song            | salta, próxima, muda de música, passa à frente |
+   | Other   | something else, another song           | mete outra, algo diferente                     |
+   | Stop    | stop, turn off the music               | para, cala-te, desliga a música                          |
 
    After a control verb only filler words may follow, such as "this song" or "esta merda". Anything else is ordinary talk.
 
@@ -92,7 +95,7 @@ The bot hears people talking, so these rules are part of the design:
 - When a command brings the bot into a channel, it posts a notice that it listens and how to opt out. People who join later, or whose channel an admin drags the bot into, do not get one.
 - An opt-out applies in every server and lasts until the bot restarts.
 - Audio stays in memory and is dropped after processing. It is never saved or logged.
-- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Apart from commands, transcripts go nowhere else.
+- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Phrases said to Joana that match no pattern while a song is loaded also go to the intent container on the same machine, which does not log them. Apart from commands, transcripts go nowhere else.
 - The result of a recognized command, such as "play Africa", is posted in the text channel without naming the speaker, and the song name is sent to YouTube as a search. If no song is found, the message repeats the requested name. When the bot hears its name but no command, it posts nothing.
 - `!listen off` also keeps a person out of the log.
 - The song index saves the text of typed `!play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `!play`, without who asked.
@@ -226,6 +229,14 @@ Measured on 2026-12-04 in the Docker image with v3 and computer-generated voices
 - Playing a song while it downloads was considered and dropped. Transferring a normal song takes about 0.3 s, so it would save almost nothing. Only very long videos would gain: one of an hour took about 7 s.
 
 **Done when** "Joana, play X" starts the right song within about 3 seconds.
+
+### Phase 3b: understanding free phrases
+
+- [x] Ask a local model when no pattern matches, such as "Joana, I hate this song"
+- [x] Play something related when a song is rejected and nothing is queued
+- [ ] Try it in a real call, and note the wrong answers from the log
+
+**Done when** it helps more often than it annoys in a real call. Numbers are in [docs/intent-model.md](docs/intent-model.md).
 
 ### Phase 4: hosting
 

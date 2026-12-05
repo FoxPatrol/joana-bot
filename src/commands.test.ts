@@ -24,6 +24,7 @@ import {
   RESUME_COMMAND,
   SKIP_COMMAND,
   STOP_COMMAND,
+  YOUTUBE_WATCH_URL,
 } from './consts.ts';
 import { optIn } from './listen.ts';
 import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
@@ -50,6 +51,21 @@ const TYPED_PLAY_AFRICA = `!${PLAY_COMMAND} Africa`;
 const TYPED_LISTEN_UNKNOWN = `!${LISTEN_COMMAND} maybe`;
 const ORDINARY_TEXT = 'play Africa';
 const UNKNOWN_COMMAND_TEXT = '!dance';
+const CURRENT_VIDEO_ID = 'current-1';
+const CURRENT_LINK = `${YOUTUBE_WATCH_URL}${CURRENT_VIDEO_ID}`;
+const CURRENT_LINK_TRACK: Track = { ...CURRENT_TRACK, link: CURRENT_LINK };
+const RELATED_VIDEO_ID = 'related-1';
+const RELATED_TITLE = 'Related Song';
+const RELATED_ARTIST = 'Related Artist';
+const RELATED_VIDEO = { id: RELATED_VIDEO_ID, title: RELATED_TITLE, artist: RELATED_ARTIST };
+const RELATED_WATCH_LINK = `${YOUTUBE_WATCH_URL}${RELATED_VIDEO_ID}`;
+const SKIPPED_CURRENT = 'Skipped **Current**.';
+const SKIPPED_CURRENT_WITH_LINK = `Skipped **Current** (<${CURRENT_LINK}>).`;
+const DOWNLOADING_RELATED = `Now playing: **${RELATED_TITLE}** by ${RELATED_ARTIST} - downloading music, will start in a few seconds.`;
+const MODEL_CONFIDENCE = 0.9;
+const BAD_SONG_LABEL = 'bad_song';
+const BAD_SONG_TEXT = 'Joana, this song is bad';
+const OTHER_TEXT = 'Joana, put something else.';
 
 // Stays open after one silence frame, so the track never ends on its own.
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -67,6 +83,22 @@ function quiet(t: TestContext) {
 function recorder() {
   const posts: string[] = [];
   return { posts, post: (text: string) => void posts.push(text) };
+}
+
+// Replaces fetch, so the intent service answers with this label and confidence. `during` runs first.
+function answerWith(t: TestContext, label: string, confidence: number, during?: () => void) {
+  return t.mock.method(globalThis, 'fetch', async () => {
+    during?.();
+    return Response.json({ label, confidence });
+  });
+}
+
+// Like add, but without loading audio, so no ffmpeg runs.
+function keepAudioOff(t: TestContext, player: GuildPlayer) {
+  t.mock.method(player, 'add', (track: Track) => {
+    player.queue.push(track);
+    if (!player.current) player.current = player.queue.shift();
+  });
 }
 
 // Registered with the library, so getVoiceConnection finds it. Destroyed after the test, unless the test did it.
@@ -234,11 +266,7 @@ for (const { name, current, download, during, posts: expected, queue } of PLAY_C
     const connection = await connectionFor(t);
     const player = playerFor(connection);
     player.current = current;
-    // Like add, but without loading audio, so no ffmpeg runs.
-    t.mock.method(player, 'add', (track: Track) => {
-      player.queue.push(track);
-      if (!player.current) player.current = player.queue.shift();
-    });
+    keepAudioOff(t, player);
     const find = t.mock.fn(async (_query: string, _remember?: boolean, onDownload?: (info: TrackInfo) => void) => {
       if (download) onDownload?.(DOWNLOAD_INFO);
       during?.(player);
@@ -271,5 +299,84 @@ test('a connection destroyed during the search creates no player and posts nothi
     return NEW_TRACK;
   });
   assert.equal(getPlayer(GUILD_ID), undefined);
+  assert.deepEqual(posts, []);
+});
+
+test('a phrase with no command pattern skips the song when the model hears a bad song', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  playerFor(connection).current = CURRENT_TRACK;
+  answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, BAD_SONG_TEXT, post);
+  assert.deepEqual(posts, [SKIPPED_CURRENT]);
+});
+
+test('a phrase with no command pattern makes no request and posts nothing when nothing plays', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const fetch = answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, BAD_SONG_TEXT, post);
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(posts, []);
+});
+
+test('"put something else" with an empty queue plays a related video named after it', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = CURRENT_LINK_TRACK;
+  keepAudioOff(t, player);
+  const other = t.mock.fn(async () => RELATED_VIDEO);
+  const find = t.mock.fn(async (_query: string, _remember?: boolean, onDownload?: (info: TrackInfo) => void) => {
+    onDownload?.(DOWNLOAD_INFO);
+    return NEW_TRACK;
+  });
+  const { posts, post } = recorder();
+  await handleSpoken(connection, OTHER_TEXT, post, find, other);
+  assert.deepEqual(other.mock.calls[0].arguments, [CURRENT_LINK]);
+  const [query, remember] = find.mock.calls[0].arguments;
+  assert.equal(query, RELATED_WATCH_LINK);
+  assert.equal(remember, false);
+  assert.deepEqual(posts, [SKIPPED_CURRENT_WITH_LINK, DOWNLOADING_RELATED]);
+});
+
+test('"put something else" with a track that has no link only skips', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  playerFor(connection).current = CURRENT_TRACK;
+  const other = t.mock.fn(async () => RELATED_VIDEO);
+  const find = t.mock.fn(async () => undefined);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, OTHER_TEXT, post, find, other);
+  assert.equal(other.mock.callCount(), 0);
+  assert.deepEqual(posts, [SKIPPED_CURRENT]);
+});
+
+test('"put something else" with a queued song looks for no related video', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = CURRENT_LINK_TRACK;
+  player.queue.push(NEW_TRACK);
+  const other = t.mock.fn(async () => RELATED_VIDEO);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, OTHER_TEXT, post, undefined, other);
+  assert.equal(other.mock.callCount(), 0);
+  assert.deepEqual(posts, [SKIPPED_CURRENT_WITH_LINK]);
+});
+
+test('a song that changes while the model answers is not skipped', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = CURRENT_TRACK;
+  answerWith(t, BAD_SONG_LABEL, MODEL_CONFIDENCE, () => {
+    player.current = NEW_TRACK;
+  });
+  const { posts, post } = recorder();
+  await handleSpoken(connection, BAD_SONG_TEXT, post);
+  assert.equal(player.current, NEW_TRACK);
   assert.deepEqual(posts, []);
 });

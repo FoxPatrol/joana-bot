@@ -12,11 +12,14 @@ services:
       - ./music:/app/music:ro
       - cache:/app/cache
     # The log holds what people say, so keep little of it.
-    logging:
+    logging: &small-log
       driver: json-file
       options:
         max-size: 1m
         max-file: "1"
+    networks:
+      - default
+      - intent
     # Only used with --watch (npm run dev).
     develop:
       watch:
@@ -25,6 +28,22 @@ services:
           target: /app/src
         - action: rebuild
           path: package-lock.json
+
+  # Works out what people want. No env_file, because it must not get the Discord token.
+  intent:
+    build: ./intent
+    init: true
+    restart: unless-stopped
+    mem_limit: 3g
+    cpus: 2
+    logging: *small-log
+    networks:
+      - intent
+
+networks:
+  # No internet, so what people say cannot leave the machine from there.
+  intent:
+    internal: true
 
 volumes:
   cache:

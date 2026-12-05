@@ -7,6 +7,7 @@ import {
   LISTEN_OFF,
   LISTEN_ON,
   MAX_QUERY_LENGTH,
+  OTHER_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
   QUEUE_COMMAND,
@@ -14,13 +15,16 @@ import {
   SKIP_COMMAND,
   STOP_COMMAND,
   TEXT,
+  YOUTUBE_WATCH_URL,
 } from './consts.ts';
+import { readIntent } from './intent.ts';
 import { listenerFor, optIn, optOut } from './listen.ts';
 import { findTrack } from './music.ts';
 import { parseCommand, parseTyped } from './parse.ts';
 import { getPlayer, playerFor, type GuildPlayer } from './player.ts';
 import type { ControlName } from './types.ts';
 import { connect } from './voice.ts';
+import { related } from './youtube.ts';
 
 /** Runs a typed command, such as "!play Africa". Says nothing when the message is not one. */
 export async function handleCommand(message: Message<true>) {
@@ -147,24 +151,51 @@ const controls: Record<ControlName, (guildId: string) => string> = {
   },
 };
 
+/** The player for a spoken request. Undefined when the connection was destroyed meanwhile. */
+async function spokenPlayer(connection: VoiceConnection) {
+  // A player for a destroyed connection would never be cleaned up.
+  if (getVoiceConnection(connection.joinConfig.guildId) !== connection) return;
+  return playerFor(connection);
+}
+
 /** Runs the command in an utterance that has the wake word. Says nothing unless it is a command. */
 export async function handleSpoken(
-  connection: VoiceConnection, text: string, post: (text: string) => void, find = findTrack,
+  connection: VoiceConnection, text: string, post: (text: string) => void, find = findTrack, other = related,
 ) {
   const guildId = connection.joinConfig.guildId;
-  const command = parseCommand(text);
+  const current = getPlayer(guildId)?.current;
+  let command = parseCommand(text);
+  // Without a known phrase, the intent service may still hear a command. It only acts on a playing song.
+  if (!command && current) {
+    const paused = getPlayer(guildId)?.audio.state.status === AudioPlayerStatus.Paused;
+    const name = await readIntent(text, paused);
+    // The song may have ended or the bot may have left while the service answered.
+    if (getPlayer(guildId)?.current !== current) return;
+    if (name) command = { name };
+  }
   // The text itself is not posted, because it may be private talk.
   if (!command) return;
-  if (command.name !== PLAY_COMMAND) {
-    post(controls[command.name](guildId));
+  if (command.name === PLAY_COMMAND) {
+    await request(guildId, command.query, false, post, () => spokenPlayer(connection), find);
     return;
   }
-
-  await request(guildId, command.query, false, post, async () => {
-    // A player for a destroyed connection would never be cleaned up.
-    if (getVoiceConnection(guildId) !== connection) return;
-    return playerFor(connection);
-  }, find);
+  if (command.name === OTHER_COMMAND) {
+    // Read before the skip, which ends the song and may leave the queue empty.
+    const link = current?.link;
+    const queueEmpty = !getPlayer(guildId)?.queue.length;
+    post(controls[SKIP_COMMAND](guildId));
+    if (!link || !queueEmpty) return;
+    // The skip worked, so a failed lookup is only logged.
+    const video = await other(link).catch(console.error);
+    // Someone may have picked a song, or the bot may have left, during the lookup.
+    if (!video || getPlayer(guildId)?.current || getVoiceConnection(guildId) !== connection) return;
+    // The watch link is a pasted link, so its title would be "YouTube video" without this.
+    await request(guildId, `${YOUTUBE_WATCH_URL}${video.id}`, false, post, () => spokenPlayer(connection),
+      async (query, remember, onDownload) => find(query, remember, (info) =>
+        onDownload?.({ ...info, title: video.title, artist: video.artist })));
+    return;
+  }
+  post(controls[command.name](guildId));
 }
 
 async function queue(message: Message<true>) {

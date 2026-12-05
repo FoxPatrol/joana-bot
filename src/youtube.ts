@@ -6,6 +6,7 @@ import {
   EMBED_SEGMENTS,
   FAST_CLIENT_ARGS,
   FAST_DOWNLOAD_TIMEOUT_MS,
+  RELATED_ITEMS,
   SEARCH_TIMEOUT_MS,
   SHORT_LINK_HOST,
   VIDEO_FILTER,
@@ -13,12 +14,15 @@ import {
   VIDEO_ID_PATTERN,
   WEB_PROTOCOLS,
   YOUTUBE_HOSTS,
+  YOUTUBE_MIX_PARAM,
   YOUTUBE_WATCH_URL,
   YTDLP_COMMAND,
 } from './consts.ts';
 import type { Video } from './types.ts';
 
 const run = promisify(execFile);
+
+type Found = { id: string; title: string; artist: string };
 
 /** The video ID in a YouTube link, or undefined for any other text. */
 export function videoId(text: string): string | undefined {
@@ -31,8 +35,14 @@ export function videoId(text: string): string | undefined {
   return candidate && VIDEO_ID_PATTERN.test(candidate) ? candidate : undefined;
 }
 
+/** Reads one line of yt-dlp output, which has a video's ID, title and channel. */
+function parseVideo(line: string): Found {
+  const { id, title, channel } = JSON.parse(line) as { id: string; title: string; channel?: string | null };
+  return { id, title, artist: channel ?? '' };
+}
+
 /** Finds the best video for a request, without downloading it. */
-export async function search(query: string): Promise<{ id: string; title: string; artist: string } | undefined> {
+export async function search(query: string): Promise<Found | undefined> {
   const { stdout } = await run(YTDLP_COMMAND, [
     '--flat-playlist',
     '--print', '%(.{id,title,channel})j',
@@ -40,8 +50,25 @@ export async function search(query: string): Promise<{ id: string; title: string
   ], { timeout: SEARCH_TIMEOUT_MS });
   const line = stdout.trim();
   if (!line) return;
-  const { id, title, channel } = JSON.parse(line) as { id: string; title: string; channel?: string | null };
-  return { id, title, artist: channel ?? '' };
+  return parseVideo(line);
+}
+
+/** A random video from the mix of a link, or undefined when the link has no video or the mix is empty. */
+export async function related(link: string): Promise<Found | undefined> {
+  const id = videoId(link);
+  if (!id) return;
+  const { stdout } = await run(YTDLP_COMMAND, [
+    '--flat-playlist',
+    '--playlist-items', RELATED_ITEMS,
+    // Otherwise the download would refuse the pick.
+    '--match-filters', VIDEO_FILTER,
+    '--print', '%(.{id,title,channel})j',
+    `${YOUTUBE_WATCH_URL}${id}${YOUTUBE_MIX_PARAM}${id}`,
+  ], { timeout: SEARCH_TIMEOUT_MS });
+  const lines = stdout.trim().split('\n').filter(Boolean);
+  if (!lines.length) return;
+  // Random, so that two songs do not alternate forever.
+  return parseVideo(lines[Math.floor(Math.random() * lines.length)]);
 }
 
 /** Saves a video's audio in `folder`. Returns undefined if the video is live or too long. */

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { parseCommand, parseTyped } from './parse.ts';
 import {
   LISTEN_COMMAND,
+  OTHER_COMMAND,
   PAUSE_COMMAND,
   PLAY_COMMAND,
   RESUME_COMMAND,
@@ -139,13 +140,24 @@ const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
   { text: 'Joana, olha, podes por favor saltar esta porcaria?', command: { name: SKIP_COMMAND } },
   { text: 'Joana, skip to the next song.', command: { name: SKIP_COMMAND } },
   { text: 'Joana, muda de música.', command: { name: SKIP_COMMAND } },
-  { text: 'Joana, mete outra.', command: { name: SKIP_COMMAND } },
+  { text: 'Joana, mete outra.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, put something else.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, play something different.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, play another song.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, mete outra coisa.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, toca algo diferente.', command: { name: OTHER_COMMAND } },
+  { text: 'Joana, play something else by Queen.', command: { name: PLAY_COMMAND, query: 'something else by Queen' } },
   { text: 'Joana, para com esta merda.', command: { name: STOP_COMMAND } },
   { text: 'Joana, desliga a música.', command: { name: STOP_COMMAND } },
   { text: 'Joana, turn off the music.', command: { name: STOP_COMMAND } },
   { text: 'Joana, stop this stupid song right now.', command: { name: STOP_COMMAND } },
   { text: 'Joana, para tudo.', command: { name: STOP_COMMAND } },
   { text: 'Joana, desliga o som.', command: { name: STOP_COMMAND } },
+  { text: 'Joana, cala-te.', command: { name: STOP_COMMAND } },
+  // The next two are what the model wrote for "cala-te" in a real call.
+  { text: 'Joana Cala de.', command: { name: STOP_COMMAND } },
+  { text: 'Joana call it.', command: { name: STOP_COMMAND } },
+  { text: 'Joana, call it a day.', command: undefined },
   { text: 'Joana, toque a música.', command: { name: RESUME_COMMAND } },
   { text: 'Joana, put some funk on.', command: { name: PLAY_COMMAND, query: 'some funk on' } },
   // Unfinished or ordinary talk.

@@ -1,10 +1,10 @@
 import { CONTROL_PATTERNS, PLAY_COMMAND, PLAY_PATTERN, TYPED_PATTERN } from './consts.ts';
-import type { ControlName, SpokenCommand } from './types.ts';
+import type { SpokenCommand, SpokenName } from './types.ts';
 
 /** The command said after the wake word, or undefined when the text has none. */
 export function parseCommand(text: string): SpokenCommand | undefined {
   // Before play, because "mete a próxima" would otherwise search for a song.
-  const name = (Object.keys(CONTROL_PATTERNS) as ControlName[]).find((key) => CONTROL_PATTERNS[key].test(text));
+  const name = (Object.keys(CONTROL_PATTERNS) as SpokenName[]).find((key) => CONTROL_PATTERNS[key].test(text));
   if (name) return { name };
 
   const play = PLAY_PATTERN.exec(text);

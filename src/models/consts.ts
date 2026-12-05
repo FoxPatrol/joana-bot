@@ -17,8 +17,8 @@ export const PARAKEET_DECODING = 'modified_beam_search';
 // 0.3 s of silence before and after the speech. Without it the model often writes only "Joana.", or nothing.
 // Measured, see docs/speech-models.md.
 export const PARAKEET_PADDING_SAMPLES = 4_800;
-// How it sometimes writes a Portuguese "Joana": "Schwana", "Shwana" or "Swana". None is a word in either language.
-export const PARAKEET_MISSPELLED_NAME = /\bs(?:c?h)?wana\b/gi;
+// How it sometimes writes a Portuguese "Joana": "Schwana", "Shwana", "Shuana" or "Swana". None is a word in either language.
+export const PARAKEET_MISSPELLED_NAME = /\bs(?:c?h)?[wu]ana\b/gi;
 export const PARAKEET_NAME = 'Joana';
 
 export const VOXTRAL_FILE = 'voxtral.gguf';

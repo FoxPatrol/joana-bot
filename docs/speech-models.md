@@ -107,6 +107,7 @@ A new model becomes the default only when it passes all of these.
 - **Trap:** the results saved on 2026-12-04 used 260 clips. Do not compare them with a run on the seven clips, although the benchmark prints them side by side. Measure each model again first.
 - **Limitation:** Parakeet often writes only "Joana.", or nothing, when a Portuguese command has an English title. It depends on the silence around the speech, so `src/models/parakeet.ts` adds 0.3 s before and after. Noise can still bring it back.
 - **Limitation:** Parakeet writes "põe" and "mete" before an English title as "point" and "met". `PLAY_PATTERN` accepts both, so "Joana met a friend" searches for a song called "a friend".
+- **Limitation:** Parakeet writes "cala-te" as "cala de" or "call it". The stop pattern accepts both, so telling a person "Joana, call it" stops the music and clears the queue.
 - **Limitation:** Voxtral is available but not usable as it is. It takes about 5 s for each command on our CPU, and never wakes the bot in English, because it writes "Joanna" or "Jonah". See the [report](../bench/results/2026-12-04-parakeet-voxtral.md).
 - **Limitation:** Voxtral returns no text for very quiet audio. Making it louder first fixed this in three clips of three.
 - **Limitation:** changing `SPEECH_MODEL` needs a rebuild, since the image holds one model. `docker compose restart` is not enough.
