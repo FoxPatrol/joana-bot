@@ -172,13 +172,15 @@ export async function handleSpoken(
   const guildId = connection.joinConfig.guildId;
   const current = getPlayer(guildId)?.current;
   let command = parseCommand(text);
-  // Without a known phrase, the intent service may still hear a command. It only acts on a playing song.
-  if (!command && current) {
+  // Without a known phrase, the intent service may still hear a command.
+  if (!command) {
     const paused = getPlayer(guildId)?.audio.state.status === AudioPlayerStatus.Paused;
-    const name = await readIntent(text, paused);
-    // The song may have ended or the bot may have left while the service answered.
-    if (getPlayer(guildId)?.current !== current) return;
-    if (name) command = { name };
+    const heard = await readIntent(text, paused);
+    // The bot may have left while the service answered, and a play would still download and post.
+    if (getVoiceConnection(guildId) !== connection) return;
+    // A play request starts or queues a song either way. Other commands act on the song that was loaded,
+    // so they do nothing when none was, or when it ended or the bot left while the service answered.
+    if (heard?.name === PLAY_COMMAND || (current && getPlayer(guildId)?.current === current)) command = heard;
   }
   // The text itself is not posted, because it may be private talk.
   if (!command) return;

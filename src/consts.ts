@@ -1,5 +1,5 @@
 import { escapeMarkdown, type VoiceBasedChannel } from "discord.js";
-import type { SpokenName, Track, TrackInfo } from "./types.ts";
+import type { SpokenCommand, SpokenName, Track, TrackInfo } from "./types.ts";
 
 export const MUSIC_FOLDER = "music";
 export const AUDIO_EXTENSIONS = [
@@ -153,6 +153,12 @@ export const PLAY_PATTERN = new RegExp(
   String.raw`${CALL}(?:${PLAY_VERBS})(?:-me|-nos)?[,\s]+(?:a tocar\s+)?(?:(?:aí|lá)\s+(?=(?:o|a|os|as|uma?|uns|umas)\s))?(?:a música\s+)?(.+?)(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
   "iu",
 );
+// Fallback when the model finds no song for a play request: the first word after the name is taken as the verb and the rest as the song.
+// shortcut: a verb of several words, as in "add to the queue X", stays in the query; upgrade if such phrases show up in the log.
+export const INTENT_QUERY_PATTERN = new RegExp(
+  String.raw`${CALL}\S+[,\s]+(.+?)(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
+  "iu",
+);
 // Only filler may follow, so "Joana stopped by yesterday" is not a command.
 // A lone "o" is left out, so the unfinished "Joana, para o" does not stop the music.
 const FILLER = [
@@ -208,11 +214,13 @@ export const INTENT_URL = "http://intent:8000";
 export const INTENT_TIMEOUT_MS = 3_000;
 // Below this it was mostly wrong in tests.
 export const INTENT_MIN_CONFIDENCE = 0.25;
+// A wrong play posts and searches the speaker's own words, so it needs more. Talk such as "do you want to play Minecraft?" scored up to 0.63.
+export const INTENT_PLAY_MIN_CONFIDENCE = 0.7;
 export const INTENT_CONFIDENCE_DECIMALS = 2;
 // The labels are the ones the local model in intent/model was trained on, so changing them needs retraining.
-export const INTENT_COMMANDS: Record<string, SpokenName | undefined> = {
-  // The model cannot give the song name, so only the word list plays songs. The label keeps such phrases away from the others.
-  "play a specific song or artist": undefined,
+export const INTENT_COMMANDS: Record<string, SpokenCommand["name"] | undefined> = {
+  // The song name comes from the model, or from INTENT_QUERY_PATTERN when it finds none.
+  "play a specific song or artist": PLAY_COMMAND,
   "play a different song": OTHER_COMMAND,
   "skip to the next song": SKIP_COMMAND,
   "pause the music": PAUSE_COMMAND,

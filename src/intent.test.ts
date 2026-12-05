@@ -2,14 +2,16 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import {
   INTENT_MIN_CONFIDENCE,
+  INTENT_PLAY_MIN_CONFIDENCE,
   OTHER_COMMAND,
   PAUSE_COMMAND,
+  PLAY_COMMAND,
   RESUME_COMMAND,
   SKIP_COMMAND,
   STOP_COMMAND,
 } from './consts.ts';
 import { readIntent } from './intent.ts';
-import type { SpokenName } from './types.ts';
+import type { SpokenCommand, SpokenName } from './types.ts';
 
 const ADDRESSED_TEXT = 'Joana, I hate this song.';
 const ADDRESSED_HEY_TEXT = 'Hey Joana, I hate this song.';
@@ -17,6 +19,10 @@ const ADDRESSED_PT_TEXT = 'Olá Joana, odeio esta música.';
 const TOLD_ABOUT_TEXT = 'I told Joana that the movie was terrible.';
 const TALKED_ABOUT_TEXT = 'A Joana está farta do trabalho dela.';
 const JOANAS_TEXT = 'Joanas are bad.';
+const YOUNG_BLOOD_TEXT = 'Joana, add young blood.';
+const YOUNG_BLOOD_QUERY = 'young blood';
+const PT_YOUNG_BLOOD_TEXT = 'Joana, podes adicionar a música young blood?';
+const PT_YOUNG_BLOOD_RULE_QUERY = 'a música young blood';
 const HIGH_CONFIDENCE = 0.9;
 const CONFIDENCE_GAP = 0.01;
 const SERVER_ERROR_STATUS = 500;
@@ -37,9 +43,9 @@ function quiet(t: TestContext) {
   t.mock.method(console, 'error', () => {});
 }
 
-// Replaces fetch, so the intent service answers with this label and confidence.
-function answerWith(t: TestContext, label: string, confidence: number) {
-  return t.mock.method(globalThis, 'fetch', async () => Response.json({ label, confidence }));
+// Replaces fetch, so the intent service answers with this label, confidence and song (none unless given).
+function answerWith(t: TestContext, label: string, confidence: number, song: string | null = null) {
+  return t.mock.method(globalThis, 'fetch', async () => Response.json({ label, confidence, song }));
 }
 
 // The JSON body that readIntent sent to the service.
@@ -54,7 +60,6 @@ const LABEL_CASES: { label: string; command: SpokenName | undefined; paused?: bo
   { label: PAUSE_MUSIC, command: PAUSE_COMMAND },
   { label: RESUME_MUSIC, command: RESUME_COMMAND, paused: PAUSED },
   { label: STOP_MUSIC, command: STOP_COMMAND },
-  { label: PLAY_SPECIFIC_SONG, command: undefined },
   { label: EVERYDAY_CONVERSATION, command: undefined },
 ];
 
@@ -62,21 +67,63 @@ for (const { label, command, paused = PLAYING } of LABEL_CASES) {
   test(`label ${label} gives ${command} when confident`, async (t) => {
     quiet(t);
     answerWith(t, label, HIGH_CONFIDENCE);
-    assert.equal(await readIntent(ADDRESSED_TEXT, paused), command);
+    assert.deepEqual(await readIntent(ADDRESSED_TEXT, paused), !!command ? { name: command } : undefined);
+  });
+}
+
+// The model gives only the label, so the song name comes from the text.
+const PLAY_CASES: { text: string; command: SpokenCommand | undefined }[] = [
+  { text: 'Joana, add young blood.', command: { name: PLAY_COMMAND, query: 'young blood' } },
+  { text: 'Joana, could you queue Africa please.', command: { name: PLAY_COMMAND, query: 'Africa' } },
+  { text: 'Joana, add.', command: undefined },
+];
+
+for (const { text, command } of PLAY_CASES) {
+  test(`play label on "${text}" ${!!command ? 'gives the song' : 'gives nothing'}`, async (t) => {
+    quiet(t);
+    answerWith(t, PLAY_SPECIFIC_SONG, HIGH_CONFIDENCE);
+    assert.deepEqual(await readIntent(text, PLAYING), command);
   });
 }
 
 test('a confidence just below the minimum gives nothing', async (t) => {
   quiet(t);
   answerWith(t, PAUSE_MUSIC, INTENT_MIN_CONFIDENCE - CONFIDENCE_GAP);
-  assert.equal(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
+  assert.deepEqual(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
 });
 
 test('a confidence at the minimum gives the command', async (t) => {
   quiet(t);
   answerWith(t, PAUSE_MUSIC, INTENT_MIN_CONFIDENCE);
-  assert.equal(await readIntent(ADDRESSED_TEXT, PLAYING), PAUSE_COMMAND);
+  assert.deepEqual(await readIntent(ADDRESSED_TEXT, PLAYING), { name: PAUSE_COMMAND });
 });
+
+const PLAY_MIN_CASES: { name: string; confidence: number; command: SpokenCommand | undefined }[] = [
+  { name: 'just below the play minimum gives nothing', confidence: INTENT_PLAY_MIN_CONFIDENCE - CONFIDENCE_GAP, command: undefined },
+  { name: 'at the play minimum gives the song', confidence: INTENT_PLAY_MIN_CONFIDENCE, command: { name: PLAY_COMMAND, query: YOUNG_BLOOD_QUERY } },
+];
+
+for (const { name, confidence, command } of PLAY_MIN_CASES) {
+  test(`play label on "${YOUNG_BLOOD_TEXT}" ${name}`, async (t) => {
+    quiet(t);
+    answerWith(t, PLAY_SPECIFIC_SONG, confidence);
+    assert.deepEqual(await readIntent(YOUNG_BLOOD_TEXT, PLAYING), command);
+  });
+}
+
+// The model's song wins when it is confident enough. Otherwise the text rule gives the query.
+const SONG_CASES: { name: string; song: string | null; command: SpokenCommand }[] = [
+  { name: 'uses the model song', song: YOUNG_BLOOD_QUERY, command: { name: PLAY_COMMAND, query: YOUNG_BLOOD_QUERY } },
+  { name: 'uses the rule when the model finds no song', song: null, command: { name: PLAY_COMMAND, query: PT_YOUNG_BLOOD_RULE_QUERY } },
+];
+
+for (const { name, song, command } of SONG_CASES) {
+  test(`play label on "${PT_YOUNG_BLOOD_TEXT}" ${name}`, async (t) => {
+    quiet(t);
+    answerWith(t, PLAY_SPECIFIC_SONG, HIGH_CONFIDENCE, song);
+    assert.deepEqual(await readIntent(PT_YOUNG_BLOOD_TEXT, PLAYING), command);
+  });
+}
 
 const ADDRESSED_CASES = [
   { text: ADDRESSED_TEXT, addressed: true },
@@ -94,7 +141,7 @@ for (const { text, addressed } of ADDRESSED_CASES) {
     const fetch = answerWith(t, OTHER_SONG, HIGH_CONFIDENCE);
     const command = await readIntent(text, PLAYING);
     assert.equal(fetch.mock.callCount(), addressed ? 1 : 0);
-    assert.equal(command, addressed ? OTHER_COMMAND : undefined);
+    assert.deepEqual(command, addressed ? { name: OTHER_COMMAND } : undefined);
   });
 }
 
@@ -123,6 +170,6 @@ for (const { name, answer } of FAILURE_CASES) {
   test(`${name}, so it gives nothing without throwing`, async (t) => {
     quiet(t);
     t.mock.method(globalThis, 'fetch', answer);
-    assert.equal(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
+    assert.deepEqual(await readIntent(ADDRESSED_TEXT, PLAYING), undefined);
   });
 }

@@ -38,7 +38,7 @@ flowchart LR
 1. **Receive.** Discord sends each speaker's audio separately, so the bot knows who spoke. An utterance ends after about 0.7 seconds of silence and is capped at 10 seconds.
 2. **Transcribe.** A local speech-to-text model writes everything said to the log. Audio never leaves the machine.
 3. **Wake word.** The bot heard its name when the final text of an utterance contains "Joana", so the log always shows why it reacted. "Joana, play X" works in one breath.
-4. **Parse.** Simple patterns match six commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. When no pattern matches while a song is loaded, a small local model works out what is wanted, see [docs/intent-model.md](docs/intent-model.md).
+4. **Parse.** Simple patterns match six commands right after the name, in English and Portuguese. Words such as "can you", "podes" and "please" may come between. When no pattern matches, a small local model works out what is wanted, see [docs/intent-model.md](docs/intent-model.md).
 
    | Command | English                                | Portuguese                                               |
    | ------- | -------------------------------------- | -------------------------------------------------------- |
@@ -95,7 +95,7 @@ The bot hears people talking, so these rules are part of the design:
 - When a command brings the bot into a channel, it posts a notice that it listens and how to opt out. People who join later, or whose channel an admin drags the bot into, do not get one.
 - An opt-out applies in every server and lasts until the bot restarts.
 - Audio stays in memory and is dropped after processing. It is never saved or logged.
-- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Phrases said to Joana that match no pattern while a song is loaded also go to the intent container on the same machine, which does not log them. Apart from commands, transcripts go nowhere else.
+- The container's log shows what each person says, with their name. It is checked every half second of speech, and printed again when the words change. The owner asked for this. Docker keeps the last 1 MB, until the container is removed. Phrases said to Joana that match no pattern also go to the intent container on the same machine, which does not log them. Apart from commands, transcripts go nowhere else.
 - The result of a recognized command, such as "play Africa", is posted in the text channel without naming the speaker, and the song name is sent to YouTube as a search. If no song is found, the message repeats the requested name. When the bot hears its name but no command, it posts nothing.
 - `!listen off` also keeps a person out of the log.
 - The song index saves the text of typed `!play` requests, without who asked. The words of spoken requests are not added to it, so one that matches no saved song is searched again each time. The song itself is saved, as with `!play`, without who asked.

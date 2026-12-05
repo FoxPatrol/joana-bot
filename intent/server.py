@@ -12,6 +12,7 @@ MAX_BODY_BYTES = 10_000
 SOCKET_TIMEOUT_SECONDS = 10
 WARM_UP_TEXT = "Joana, stop the music."
 WARM_UP_LABELS = ["play a different song", "stop the music"]
+SONG_ENTITY_TYPES = {"song": "song title or artist name to play"}
 HTTP_OK = 200
 HTTP_BAD_REQUEST = 400
 HTTP_TOO_LARGE = 413
@@ -21,8 +22,15 @@ model = AutoExtractor.from_pretrained(MODEL_DIR)
 
 
 def classify(text, labels):
-    result = model.classify_text(text, {"intent": {"labels": labels}}, include_confidence=True)["intent"]
-    return {"label": result["label"], "confidence": float(result["confidence"])}
+    schema = model.create_schema().classification("intent", labels).entities(SONG_ENTITY_TYPES)
+    result = model.extract(text, schema, include_confidence=True)
+    intent = result["intent"]
+    best = max(result["entities"]["song"], key=lambda span: span["confidence"], default=None)
+    return {
+        "label": intent["label"],
+        "confidence": float(intent["confidence"]),
+        "song": best["text"] if best else None,
+    }
 
 
 class Handler(BaseHTTPRequestHandler):

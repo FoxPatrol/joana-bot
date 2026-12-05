@@ -65,6 +65,9 @@ const SKIPPED_CURRENT_WITH_LINK = `Skipped **Current** (<${CURRENT_LINK}>).`;
 const DOWNLOADING_RELATED = `Now playing: **${RELATED_TITLE}** by ${RELATED_ARTIST} - downloading music, will start in a few seconds.`;
 const MODEL_CONFIDENCE = 0.9;
 const OTHER_SONG_LABEL = 'play a different song';
+const PLAY_SPECIFIC_SONG_LABEL = 'play a specific song or artist';
+const YOUNG_BLOOD_TEXT = 'Joana, add young blood.';
+const YOUNG_BLOOD_QUERY = 'young blood';
 const BAD_SONG_TEXT = 'Joana, this song is bad';
 const OTHER_TEXT = 'Joana, put something else.';
 const DONE_REACTION = '✅';
@@ -335,13 +338,37 @@ test('a phrase with no command pattern skips the song when the model hears a bad
   assert.deepEqual(posts, [SKIPPED_CURRENT]);
 });
 
-test('a phrase with no command pattern makes no request and posts nothing when nothing plays', async (t) => {
+test('an other-song request heard by the model posts nothing when nothing plays', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
-  const fetch = answerWith(t, OTHER_SONG_LABEL, MODEL_CONFIDENCE);
+  answerWith(t, OTHER_SONG_LABEL, MODEL_CONFIDENCE);
   const { posts, post } = recorder();
   await handleSpoken(connection, BAD_SONG_TEXT, post);
-  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(posts, []);
+});
+
+test('a play request heard by the model starts its song when nothing plays', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  keepAudioOff(t, player);
+  answerWith(t, PLAY_SPECIFIC_SONG_LABEL, MODEL_CONFIDENCE);
+  const find = t.mock.fn(async (_query: string) => NEW_TRACK);
+  const { post } = recorder();
+  await handleSpoken(connection, YOUNG_BLOOD_TEXT, post, find);
+  assert.equal(find.mock.calls[0].arguments[0], YOUNG_BLOOD_QUERY);
+  assert.equal(getPlayer(GUILD_ID)?.current, NEW_TRACK);
+});
+
+test('a play request heard by the model does nothing when the bot left during the answer', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  answerWith(t, PLAY_SPECIFIC_SONG_LABEL, MODEL_CONFIDENCE, () => connection.destroy());
+  const find = t.mock.fn(async (_query: string) => NEW_TRACK);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, YOUNG_BLOOD_TEXT, post, find);
+  assert.equal(find.mock.callCount(), 0);
+  assert.equal(getPlayer(GUILD_ID), undefined);
   assert.deepEqual(posts, []);
 });
 
@@ -402,6 +429,17 @@ test('a song that changes while the model answers is not skipped', async (t) => 
   await handleSpoken(connection, BAD_SONG_TEXT, post);
   assert.equal(player.current, NEW_TRACK);
   assert.deepEqual(posts, []);
+});
+
+test('a play request heard by the model gives its song name to find', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  playerFor(connection).current = CURRENT_TRACK;
+  answerWith(t, PLAY_SPECIFIC_SONG_LABEL, MODEL_CONFIDENCE);
+  const find = t.mock.fn(async (_query: string) => undefined);
+  const { post } = recorder();
+  await handleSpoken(connection, YOUNG_BLOOD_TEXT, post, find);
+  assert.equal(find.mock.calls[0].arguments[0], YOUNG_BLOOD_QUERY);
 });
 
 test('a typed pause that works reacts and posts nothing', async (t) => {

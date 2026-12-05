@@ -4,11 +4,8 @@ import { INTENT_COMMANDS, INTENT_MIN_CONFIDENCE, INTENT_URL } from '../../src/co
 import { readIntent } from '../../src/intent.ts';
 import { parseCommand } from '../../src/parse.ts';
 
-// Labels for the "model" column. The play label counts a 'play' guess as right, because the bot's word list plays songs, not the model. Edit them here to experiment: an edit in src/ restarts the bot under `npm run dev`.
-const LABELS: Record<string, string | undefined> = {
-  ...INTENT_COMMANDS,
-  'play a specific song or artist': 'play',
-};
+// Labels for the "model" column. Edit them here to experiment: an edit in src/ restarts the bot under `npm run dev`.
+const LABELS: Record<string, string | undefined> = { ...INTENT_COMMANDS };
 const MIN_CONFIDENCE = INTENT_MIN_CONFIDENCE;
 
 interface Phrase { set: string; expected: string; text: string; paused?: boolean }
@@ -28,7 +25,7 @@ const ways: Record<string, (phrase: Phrase) => Promise<{ name?: string; note?: s
   list: async ({ text }) => ({ name: parseCommand(text)?.name }),
   model: askModel,
   // What the bot does while a song is loaded.
-  both: async ({ text, paused }) => ({ name: parseCommand(text)?.name ?? await readIntent(text, !!paused) }),
+  both: async ({ text, paused }) => ({ name: parseCommand(text)?.name ?? (await readIntent(text, !!paused))?.name }),
 };
 
 // Skip and other both leave the song, and differ only when the queue is empty.
