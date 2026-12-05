@@ -3,6 +3,7 @@ import type { Message, VoiceBasedChannel } from 'discord.js';
 import {
   HELP_COMMAND,
   JOIN_COMMAND,
+  LAST_TRACK_PATTERN,
   LEAVE_COMMAND,
   LISTEN_COMMAND,
   LISTEN_OFF,
@@ -201,7 +202,9 @@ export async function handleSpoken(
     // No words, as in "Joana, remove...", would match every track.
     const named = (track: Track) => query.length > 0 && matches(query, `${track.title} ${track.artist ?? ''}`);
     if (player?.current && named(player.current)) return post(removeAt(guildId, 0)!.reply);
-    const index = player?.queue.findIndex(named) ?? -1;
+    let index = player?.queue.findIndex(named) ?? -1;
+    // After the name search, so a song called "Última" is still removed by name.
+    if (index < 0 && LAST_TRACK_PATTERN.test(command.query)) index = (player?.queue.length ?? 0) - 1;
     post(index < 0 ? TEXT.notInQueue : removeAt(guildId, index + 1)!.reply);
     return;
   }

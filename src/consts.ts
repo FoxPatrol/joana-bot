@@ -172,6 +172,8 @@ export const REMOVE_PATTERN = new RegExp(
   String.raw`${CALL}(?:(?:${REMOVE_VERBS})[,\s]+(?:(?:a|the) (?:música|musica|song|track)\s+)?|tira[rs]?[,\s]+a música\s+)(?!(?:(?:a|the) (?:música|musica|song|track)|${POLITE})[^\p{L}\p{N}]*$)(.+?)(?:[,\s]+(?:da|from the|from|out of the) (?:fila|lista|queue|list))?(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
   "iu",
 );
+// The song name of a spoken remove that means the last song in the queue: "last one", "the last song", "a última", "o último".
+export const LAST_TRACK_PATTERN = /^(?:(?:the|a|o)\s+)?(?:last|[úu]ltim[ao])(?:\s+(?:one|song|track|música|musica))?$/iu;
 // Fallback when the model finds no song for a play request: the first word after the name is taken as the verb and the rest as the song.
 // shortcut: a verb of several words, as in "add to the queue X", stays in the query; upgrade if such phrases show up in the log.
 export const INTENT_QUERY_PATTERN = new RegExp(

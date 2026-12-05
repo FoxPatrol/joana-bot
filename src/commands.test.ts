@@ -101,6 +101,13 @@ const QUEUED_YOUNGBLOOD: Track = { title: YOUNGBLOOD_TITLE, source: YOUNGBLOOD_S
 const QUEUED_AMOR: Track = { title: AMOR_TITLE, source: AMOR_SOURCE };
 const REMOVED_AMOR_REPLY = 'Removed **Amor de Tia 💖 Uma Música Linda** from the queue.';
 const NOT_IN_QUEUE_REPLY = 'No song in the queue has that name.';
+const LAST_REMOVE_CASES = [
+  'Joana, remove last one',
+  'Joana, remove the last song',
+  'Joana, remove a ultima',
+  'Joana, retira a última música da fila',
+  'Joana, remove o último',
+];
 const SKIPPED_AMOR_REPLY = 'Skipped **Amor de Tia 💖 Uma Música Linda**.';
 
 // Stays open after one silence frame, so the track never ends on its own.
@@ -515,6 +522,42 @@ test('a spoken remove with no song name changes nothing', async (t) => {
   assert.deepEqual(posts, [NOT_IN_QUEUE_REPLY]);
   assert.deepEqual(player.current, QUEUED_AMOR);
   assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD]);
+});
+
+for (const text of LAST_REMOVE_CASES) {
+  test(`a spoken remove of "${text}" takes out the last track of the queue`, async (t) => {
+    quiet(t);
+    const connection = await connectionFor(t);
+    const player = playerFor(connection);
+    player.current = CURRENT_TRACK;
+    player.queue.push(QUEUED_YOUNGBLOOD, QUEUED_AMOR);
+    const { posts, post } = recorder();
+    await handleSpoken(connection, text, post);
+    assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD]);
+    assert.deepEqual(posts, [REMOVED_AMOR_REPLY]);
+  });
+}
+
+test('a spoken remove of the last track with an empty queue keeps the playing song', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = CURRENT_TRACK;
+  const { posts, post } = recorder();
+  await handleSpoken(connection, LAST_REMOVE_CASES[0], post);
+  assert.deepEqual(posts, [NOT_IN_QUEUE_REPLY]);
+  assert.deepEqual(player.current, CURRENT_TRACK);
+});
+
+test('a spoken remove of a song named like "last" takes out that song, not the last one', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.queue.push({ ...QUEUED_YOUNGBLOOD, title: 'Última' }, QUEUED_AMOR);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, 'Joana, remove última', post);
+  assert.deepEqual(player.queue, [QUEUED_AMOR]);
+  assert.deepEqual(posts, ['Removed **Última** from the queue.']);
 });
 
 test('a typed pause that works reacts and posts nothing', async (t) => {
