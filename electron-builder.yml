@@ -1,0 +1,18 @@
+appId: joana.desktop
+productName: Joana
+directories:
+  output: release
+files:
+  - dist/**
+  - desktop/index.html
+  - package.json
+# shortcut: native add-ons and the ESM/CJS bot load from plain files; turn asar on with asarUnpack once it runs
+asar: false
+# No rebuild: the only native add-on that needs it, @discordjs/opus, is N-API, and desktop/build.ts copies its binary to where Electron looks.
+npmRebuild: false
+win:
+  target: nsis
+  icon: avatar-red.png
+nsis:
+  oneClick: false
+  perMachine: false

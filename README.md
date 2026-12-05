@@ -95,6 +95,21 @@ Each YouTube song is saved once, so later requests such as "pokerface" or "poker
 
 If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-dlp`.
 
+## Windows app
+
+The Windows app runs the bot with nothing else to install: no Docker, WSL, Node or Git. It has no intent model, so it understands only the fixed phrases above.
+
+1. Do steps 1 and 2 of Setup above to get a token and invite the bot.
+2. Download the installer. In this repo's **Actions** tab, open the latest **Windows app** run and download `joana-windows`. Unzip it and run the `.exe`.
+3. The app is not signed, so Windows SmartScreen warns you the first time. Click **More info**, then **Run anyway**.
+4. Paste the token and click **Save**. It is stored encrypted for your Windows user.
+5. Click **Download models**. This fetches the speech model (about 0.7 GB), `ffmpeg` and `yt-dlp`, once.
+6. Click **Start**. Each Start first updates `yt-dlp`. **Stop** stops the bot, and so does closing the window.
+
+Everything lives in `%APPDATA%\Joana`: the token, the models and saved songs. To play your own files, put them in `%APPDATA%\Joana\music`. The log shows in the window only and is never saved.
+
+To build the installer, run the **Windows app** workflow from the Actions tab, or push a tag that starts with `v`.
+
 ## Privacy
 
 - Speech is turned into text inside the bot's container. Audio is never saved.
