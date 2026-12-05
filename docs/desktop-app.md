@@ -22,7 +22,7 @@ A Windows user installs one app, pastes the bot token, presses **Download models
 5. **Log.** The bot's stdout and stderr go over IPC to the page, which keeps the last 1000 lines.
 6. **Stop / close.** Stop kills the bot. On Windows it uses `taskkill /t`, so the bot's `ffmpeg` and `yt-dlp` die with it. Closing the window stops the bot and quits.
 
-Build: `desktop/build.ts` bundles four files with esbuild into `dist/`: `main.cjs` and `preload.cjs` (CJS, since Electron loads them as single files), `renderer.js` (a plain script), and `bot.js` (ESM, because `src/index.ts` uses top-level await; packages stay in `node_modules`). `npm run desktop` runs the app from source, and `npm run desktop:build` makes the installer with `electron-builder`. The GitHub Actions workflow runs that on a Windows runner and uploads `joana-windows`.
+Build: `desktop/build.ts` bundles four files with esbuild into `dist/`: `main.cjs` and `preload.cjs` (CJS, since Electron loads them as single files), `renderer.js` (a plain script), and `bot.js` (ESM, because `src/index.ts` uses top-level await; packages stay in `node_modules`). `npm run desktop` runs the app from source, and `npm run desktop:build` makes the installer with `electron-builder`. The GitHub Actions workflow runs that on a Windows runner and uploads `joana-windows`. It runs on each push to `main` that changes `src/`, `desktop/`, the package files or the build settings, on `v*` tags, and by hand.
 
 ## Key files
 | Path / symbol | Role |

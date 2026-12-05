@@ -108,7 +108,7 @@ The Windows app runs the bot with nothing else to install: no Docker, WSL, Node 
 
 Everything lives in `%APPDATA%\Joana`: the token, the models and saved songs. To play your own files, put them in `%APPDATA%\Joana\music`. The log shows in the window only and is never saved.
 
-To build the installer, run the **Windows app** workflow from the Actions tab, or push a tag that starts with `v`.
+The installer is built on each push to `main` that changes the app's code, on each tag that starts with `v`, and when you run the **Windows app** workflow from the Actions tab.
 
 ## Privacy
 

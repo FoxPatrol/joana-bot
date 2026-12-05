@@ -3,8 +3,18 @@ name: Windows app
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
+    # Only changes that end up in the app. GitHub ignores this filter for tag pushes.
+    paths:
+      - 'src/**'
+      - 'desktop/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'electron-builder.yml'
+      - '.github/workflows/desktop.yml'
 
 jobs:
   build:
