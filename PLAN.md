@@ -328,37 +328,54 @@ The bot cannot tell the platforms apart itself, because it sees Linux in both. `
 - Switching to the CPU in the middle of a call, which would keep a second model loaded.
 - Using the GPU when started from WSL.
 
-### Phase 6: Windows desktop app (proposed)
+### Phase 6: run on Windows without Docker (proposed)
 
-**Goal:** a Windows user installs one app, pastes the bot token, presses **Download models**, then **Start**. No Docker, WSL or Node to install.
+**Goal:** a Windows user downloads one file, `Joana.cmd`, into an empty folder, double-clicks it, pastes the bot token into `.env` when Notepad opens, and the bot runs. Nothing to install first: no Docker, WSL, Node or Git.
 
 **Why:** on 2026-12-05 the music lagged and sped up about every 28 s. The WSL clock ran about 4% fast and was pulled back by 0.8 to 1.9 s each time, and `@discordjs/voice` times its 20 ms frames with `Date.now()`, so each pull-back gave a gap and each jump forward a burst. The bot's main thread was never late by more than 22 ms, and the speech model stayed on one core. A Windows process uses the Windows clock.
+
+**How it works:** `Joana.cmd` does on the user's machine what the `Dockerfile` does in an image, then runs the bot the same way: `tsx src/index.ts`, with settings from `.env`. Each step is skipped when its result is already there.
+
+1. No `.env` yet: copy `.env.example` to `.env` and open it in Notepad, then continue when the user presses Enter (Windows 11 Notepad returns at once, so waiting on it does not work).
+2. No `node\`: PowerShell downloads the pinned Node 22 zip from nodejs.org, checks it against a SHA-256 pinned in the script, and unpacks it into `node\`.
+3. `node_modules` missing or older than `package-lock.json`: `npm ci --omit=dev`. It installs the Windows builds of `sherpa-onnx-node` and `@discordjs/opus`, as Docker installs the Linux ones.
+4. The Visual C++ Redistributable is older than 14.40 or missing (read from the registry): download `vc_redist.x64.exe` from Microsoft and run it, which asks for admin once. Phase 5 found that the native packages need it on Windows. The Windows test checks whether Parakeet's `sherpa-onnx-node` alone needs it, and the step goes if not.
+5. `windows/setup.ts` downloads what is missing: the Parakeet model (checked against its SHA-256, as in the `Dockerfile`), `ffmpeg.exe` and `yt-dlp.exe`. Then it runs `yt-dlp -U`.
+6. Put `bin\` and `node\` first on `PATH`, and run `node --env-file-if-exists=.env --import tsx src/index.ts`.
+
+The console window is the log, and closing it stops the bot along with its `ffmpeg` and `yt-dlp`, since they share the console.
 
 **Decisions:**
 
 | Question | Choice | Why |
 |---|---|---|
-| App shell | Electron | Same language as the bot. It holds its own Node, so the user installs nothing else. About 100 MB |
-| Where the bot runs | Electron's `utilityProcess`, from a bundle of `src/index.ts` | Stop kills it cleanly, and a crash does not close the window |
-| Where data lives | The app's user data folder, `%APPDATA%\Joana` | The bot runs with that as its working folder, so its relative paths (`music`, `cache`, `models/speech`) work unchanged |
-| Settings | Fields for what `.env` holds now, saved in the user data folder. The token is encrypted with Electron's `safeStorage` | No `.env` to edit by hand |
-| Downloads | **Download models** fetches what is missing: the Parakeet model (checked against its SHA-256, as in the `Dockerfile`), `ffmpeg.exe` and `yt-dlp.exe`. Each goes to a temporary name first, so an interrupted download is never used. Windows' own `tar.exe` unpacks the `.tar.bz2` and `.zip` | Keeps the installer small, and matches what the `Dockerfile` downloads |
-| `yt-dlp` updates | `yt-dlp -U` at each Start | YouTube changes break old versions. Docker gets the latest on each build |
-| Speech model | Parakeet only | Voxtral's package is for Phase 5 |
-| Intent model | Left out, as with `INTENT=false` | It is a Python service in its own container |
-| Build | `electron-builder` on a GitHub Actions Windows runner, which installs the Windows builds of `sherpa-onnx-node` and `@discordjs/opus` | Building for Windows from Linux needs Wine and the other platform's add-ons |
+| What ships | `Joana.cmd` alone, from its raw GitHub link. On the first run it downloads the repo ZIP (about 5 MB) into `joana\`, staged and renamed last. Run from a checkout, it uses that checkout | One file to hand out, no build step, no installer, no release workflow. Windows runs the same code path as Docker |
+| Shell | Electron was built (slices 3 and 4), then dropped | It added about 100 MB and a build pipeline for a token field and two buttons. The console and `.env` do the same job |
+| Where data lives | `.env` next to `Joana.cmd`. Everything else inside `joana\`: `node\`, `node_modules\`, `bin\`, `models\speech`, `cache\`, `music\` | The bot's relative paths work unchanged, and deleting the folder removes everything |
+| Settings | `.env` next to `Joana.cmd` (`setup.ps1 -EnvFile`), the same format and the same `.env.example` as Docker | One format, documented once. Node 22 reads it with `--env-file-if-exists` |
+| Token | Plain text in `.env` | Same as with Docker. Encrypting it would need Windows' DPAPI, which Node cannot reach on its own |
+| Node | One pinned 22.x version, SHA-256 pinned in the script | `@discordjs/opus` downloads a prebuilt binary for that Node ABI. Without one, `npm ci` tries to compile and fails without Visual Studio |
+| Downloads | The downloader from slice 2, moved from `desktop/` to `windows/`: download to `.part`, check the SHA-256 when one is pinned, rename. Windows' own `tar.exe` unpacks into a `.stage` folder, and the marker file moves into place last | An interrupted download or unpack is never used, and is fetched again on the next start |
+| `yt-dlp` updates | `yt-dlp -U` at each start | YouTube changes break old versions. Docker gets the latest on each build |
+| Speech model | Parakeet only. `SPEECH_MODEL` falls back to `parakeet` without Docker (done) | Voxtral's package is for Phase 5 |
+| Intent model | Off, as with `INTENT=false` | It is a Python and PyTorch service of about 4 GB. Running it on Windows is a separate decision |
+| Line endings | `.gitattributes` stores `*.cmd` as is (CRLF, `-text`) and gives `*.ps1` CRLF. `Joana.cmd` uses no labels | The raw link serves the stored bytes, and `cmd.exe` mis-finds labels in LF files |
+| Script policy | `Joana.cmd` runs `powershell -ExecutionPolicy Bypass -File windows\setup.ps1` | Windows blocks `.ps1` files by default |
 
-**Privacy:** the window shows the bot's log, as the container log does now, and never writes it to disk. Audio is never saved.
+**Privacy:** the log shows only in the console window, as it shows only in the container log now, and is never written to disk. Audio is never saved.
 
 #### Slices
 - [x] Bot: `SPEECH_MODEL` falls back to `parakeet` when no image sets it
-- [x] `desktop/download.ts`: download to a temporary file, check the SHA-256 when one is pinned, rename, unpack with `tar`. Tests with a local server: a good file, a wrong checksum, an interrupted download
-- [x] `desktop/main.ts`, preload and page: settings form, **Download models** with progress, **Start** and **Stop**, and the live log
-- [x] Bundle the bot with esbuild, `electron-builder` settings, and a GitHub Actions workflow that builds the installer
-- [ ] Try it on Windows: install, download, Start, "Joana, play X" in a call, Stop, and no lag over 5 minutes of music while people talk
-- [x] README section for Windows users
+- [x] Downloader with tests: a good file, a wrong checksum, a server error, an interrupted download, nothing missing
+- [x] Remove the Electron app: `desktop/main.ts`, `preload.ts`, `renderer.ts`, `index.html`, `env.ts`, `build.ts`, `electron-builder.yml`, `.github/workflows/desktop.yml`, the `desktop*` scripts, `main` in `package.json`, and the `electron`, `esbuild`, `electron-builder` and `@discordjs/node-pre-gyp` dev dependencies. Move `download.ts` and its test to `windows/`
+- [x] `windows/setup.ts`: run `downloadMissing`, then `yt-dlp -U`
+- [x] `Joana.cmd` and `windows/setup.ps1`: steps 1 to 6 above, plus `.gitattributes`, and `node/` and `bin/` in `.gitignore`
+- [x] README section for Windows users, and rewrite `docs/desktop-app.md` as `docs/windows.md`
+- [ ] Try it on Windows: unzip, start, "Joana, play X" in a call, close the window, and no lag over 5 minutes of music while people talk
 
-**Left out:** auto-update of the app, a code-signing certificate (Windows SmartScreen warns on first run), macOS and Linux builds, and the GPU.
+**Risks:** two open console windows run two bots on one token, and they fight over the voice connection. Downloads have no timeout. `ffmpeg` and `yt-dlp` come from "latest" links, so they have no pinned checksum. SmartScreen may warn once about the downloaded `Joana.cmd`. The code is fixed at the first run, so a broken push reaches only new users.
+
+**Left out:** an installer, updating the code (by decision on 2026-12-05: delete `joana\` to update, moving `cache\` and `music\` out first), the intent model on Windows, and the GPU.
 
 ## Main risks
 

@@ -1,8 +1,7 @@
 {
   "name": "joana-bot",
   "version": "0.1.0",
-  "description": "Discord music bot controlled by voice, with a Windows desktop app.",
-  "main": "dist/main.cjs",
+  "description": "Discord music bot controlled by voice.",
   "private": true,
   "type": "module",
   "engines": {
@@ -13,12 +12,9 @@
     "dev": "docker compose --profile intent-true up --build --watch",
     "stop": "docker compose --profile '*' down",
     "check": "tsc --noEmit",
-    "test": "INTENT=true tsx --test src/*.test.ts bench/*.test.ts desktop/*.test.ts",
+    "test": "INTENT=true tsx --test src/*.test.ts bench/*.test.ts windows/*.test.ts",
     "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts",
-    "compare": "docker compose run --rm --no-deps --env INTENT=true --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts",
-    "desktop:bundle": "tsx desktop/build.ts",
-    "desktop": "npm run desktop:bundle && electron .",
-    "desktop:build": "npm run desktop:bundle && electron-builder --win --publish never"
+    "compare": "docker compose run --rm --no-deps --env INTENT=true --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts"
   },
   "dependencies": {
     "@discordjs/opus": "^0.11.0",
@@ -29,11 +25,7 @@
     "tsx": "^4.23.15"
   },
   "devDependencies": {
-    "@discordjs/node-pre-gyp": "^0.4.5",
     "@types/node": "^22.20.7",
-    "electron": "^45.6.1",
-    "electron-builder": "^26.18.0",
-    "esbuild": "^0.28.2",
     "typescript": "^7.0.2"
   }
 }

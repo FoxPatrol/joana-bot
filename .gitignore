@@ -9,5 +9,6 @@ bench/voice/take.wav
 __pycache__/
 .claude/.session-edits/
 .claude/settings.local.json
-dist/
-release/
+/node/
+/bin/
+/downloads/

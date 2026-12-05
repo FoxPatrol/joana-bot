@@ -95,20 +95,19 @@ Each YouTube song is saved once, so later requests such as "pokerface" or "poker
 
 If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-dlp`.
 
-## Windows app
+## Windows without Docker
 
-The Windows app runs the bot with nothing else to install: no Docker, WSL, Node or Git. It has no intent model, so it understands only the fixed phrases above.
+On Windows the bot can run with nothing else to install: no Docker, WSL, Node or Git. It has no intent model, so it understands only the fixed phrases above.
 
 1. Do steps 1 and 2 of Setup above to get a token and invite the bot.
-2. Download the installer. In this repo's **Actions** tab, open the latest **Windows app** run and download `joana-windows`. Unzip it and run the `.exe`.
-3. The app is not signed, so Windows SmartScreen warns you the first time. Click **More info**, then **Run anyway**.
-4. Paste the token and click **Save**. It is stored encrypted for your Windows user.
-5. Click **Download models**. This fetches the speech model (about 0.7 GB), `ffmpeg` and `yt-dlp`, once.
-6. Click **Start**. Each Start first updates `yt-dlp`. **Stop** stops the bot, and so does closing the window.
+2. Download [Joana.cmd](https://raw.githubusercontent.com/FoxPatrol/joana-bot/main/Joana.cmd) (right-click, **Save link as**) into an empty folder, such as `C:\Joana`.
+3. Double-click `Joana.cmd`. If Windows SmartScreen warns you, click **More info**, then **Run anyway**.
+4. Notepad opens `.env`, the settings file. Paste the token after `DISCORD_TOKEN=`, save, then press Enter in the window.
+5. The first start downloads the bot into a `joana` folder, then Node, the packages, the speech model (about 0.7 GB), `ffmpeg` and `yt-dlp`. It may ask once for admin rights, to install the Visual C++ Redistributable.
 
-Everything lives in `%APPDATA%\Joana`: the token, the models and saved songs. To play your own files, put them in `%APPDATA%\Joana\music`. The log shows in the window only and is never saved.
+Each start updates `yt-dlp`, then runs the bot. The window shows the log, which is never saved. Close the window to stop the bot. Open only one window at a time: two bots on one token fight over the voice channel.
 
-The installer is built on each push to `main` that changes the app's code, on each tag that starts with `v`, and when you run the **Windows app** workflow from the Actions tab.
+Your folder holds `Joana.cmd`, `.env` and the `joana` folder. Put your own songs in `joana\music`. To update the bot, move `joana\music` and `joana\cache` (saved songs) out, delete `joana`, and start again. Once the bot runs, close its window, move the two folders back, and start it again.
 
 ## Privacy
 
