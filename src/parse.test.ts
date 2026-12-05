@@ -46,6 +46,15 @@ const PLAY_DANCING_CAPITALS_QUERY = 'Dancing Queen';
 // The song name "Don't Stop" contains the stop command.
 const PLAY_DONT_STOP_TEXT = "Joana, play Don't Stop.";
 const PLAY_DONT_STOP_QUERY = "Don't Stop";
+const REMOVE_AMOR_TEXT = 'Joana remove a música Amor de Tia.';
+const REMOVE_AMOR_QUERY = 'Amor de Tia';
+const REMOVE_YOUNGBLOOD_TEXT = 'Joana, delete Youngblood from the queue please';
+const REMOVE_YOUNGBLOOD_QUERY = 'Youngblood';
+const REMOVE_TIRA_TEXT = 'Joana, tira a música Youngblood.';
+// "tira" and "apaga" alone are not about the queue.
+const REMOVE_TIRA_NOTHING_TEXT = 'Joana, tira isso.';
+const REMOVE_APAGA_LIGHT_TEXT = 'Joana, apaga a luz.';
+const STOP_TIRA_TEXT = 'Joana, tira a música.';
 const PAUSE_QUESTION_TEXT = 'Joana pause?';
 const PAUSE_PAST_TEXT = 'Joana paused the music.';
 const PAUSE_PT_TEXT = 'Joana, pausa a música.';
@@ -156,6 +165,21 @@ const CASES: { text: string; command: ReturnType<typeof parseCommand> }[] = [
   { text: 'Joana, turn off the music.', command: { name: STOP_COMMAND } },
   { text: 'Joana, stop this stupid song right now.', command: { name: STOP_COMMAND } },
   { text: 'Joana, para tudo.', command: { name: STOP_COMMAND } },
+  { text: STOP_TIRA_TEXT, command: { name: STOP_COMMAND } },
+  { text: REMOVE_AMOR_TEXT, command: { name: REMOVE_COMMAND, query: REMOVE_AMOR_QUERY } },
+  { text: REMOVE_YOUNGBLOOD_TEXT, command: { name: REMOVE_COMMAND, query: REMOVE_YOUNGBLOOD_QUERY } },
+  { text: REMOVE_TIRA_TEXT, command: { name: REMOVE_COMMAND, query: REMOVE_YOUNGBLOOD_QUERY } },
+  { text: REMOVE_TIRA_NOTHING_TEXT, command: undefined },
+  { text: 'Joana, remove.', command: { name: SKIP_COMMAND } },
+  { text: 'Joana, delete.', command: { name: SKIP_COMMAND } },
+  { text: 'Joana, take out.', command: { name: SKIP_COMMAND } },
+  { text: 'Joana, retira.', command: { name: SKIP_COMMAND } },
+  // Cut off before the name.
+  { text: 'Joana, remove...', command: undefined },
+  { text: 'Joana, remove a música...', command: undefined },
+  { text: 'Joana, remove the song.', command: undefined },
+  { text: 'Joana, remove please.', command: undefined },
+  { text: REMOVE_APAGA_LIGHT_TEXT, command: undefined },
   { text: 'Joana, desliga o som.', command: { name: STOP_COMMAND } },
   { text: 'Joana, cala-te.', command: { name: STOP_COMMAND } },
   // The next two are what the model wrote for "cala-te" in a real call.

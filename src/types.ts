@@ -1,4 +1,4 @@
-import type { OTHER_COMMAND, PAUSE_COMMAND, PLAY_COMMAND, RESUME_COMMAND, SKIP_COMMAND, STOP_COMMAND } from './consts.ts';
+import type { OTHER_COMMAND, PAUSE_COMMAND, PLAY_COMMAND, REMOVE_COMMAND, RESUME_COMMAND, SKIP_COMMAND, STOP_COMMAND } from './consts.ts';
 
 export interface Track {
   title: string;
@@ -27,4 +27,4 @@ export type ControlName = typeof PAUSE_COMMAND | typeof RESUME_COMMAND | typeof 
 export type SpokenName = ControlName | typeof OTHER_COMMAND;
 
 /** A command said with the wake word. */
-export type SpokenCommand = { name: typeof PLAY_COMMAND; query: string } | { name: SpokenName };
+export type SpokenCommand = { name: typeof PLAY_COMMAND | typeof REMOVE_COMMAND; query: string } | { name: SpokenName };

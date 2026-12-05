@@ -1,5 +1,5 @@
 import { escapeMarkdown, type VoiceBasedChannel } from "discord.js";
-import type { SpokenCommand, SpokenName, Track, TrackInfo } from "./types.ts";
+import type { SpokenName, Track, TrackInfo } from "./types.ts";
 
 export const MUSIC_FOLDER = "music";
 export const AUDIO_EXTENSIONS = [
@@ -113,6 +113,8 @@ export const WAKE_WORD = "joana";
 export const TRANSCRIPT_WINDOW_SAMPLES = 8_000;
 // Ten seconds. Longer speech continues as a new utterance, because each window transcribes the utterance again.
 export const MAX_UTTERANCE_SAMPLES = 160_000;
+// The speech model writes the Portuguese "remove" as "Chmov" or "Chmów". Fixed before the log and the parser see it.
+export const MISHEARD_REMOVE_PATTERN = /(?<![\p{L}\p{N}])chm[oó][vw](?![\p{L}\p{N}])/giu;
 
 // A typed command such as "!play Africa": the name, then the rest as the argument.
 export const TYPED_PATTERN = /^!([a-z]+)(?:\s+(.+))?$/is;
@@ -163,6 +165,13 @@ export const PLAY_PATTERN = new RegExp(
   String.raw`${CALL}(?:${PLAY_VERBS})(?:-me|-nos)?[,\s]+(?:a tocar\s+)?(?:(?:aí|lá)\s+(?=(?:o|a|os|as|uma?|uns|umas)\s))?(?:a música\s+)?(.+?)(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
   "iu",
 );
+const REMOVE_VERBS = "remove[drs]?|retira[rs]?|delete[ds]?|take out";
+// "Joana, remove a música Amor de Tia" or "Joana, delete Youngblood from the queue". Checked after the controls, so "tira a música" alone still stops.
+// "Tira" needs "a música", because "tira isso" or "apaga a luz" is not about the queue.
+export const REMOVE_PATTERN = new RegExp(
+  String.raw`${CALL}(?:(?:${REMOVE_VERBS})[,\s]+(?:(?:a|the) (?:música|musica|song|track)\s+)?|tira[rs]?[,\s]+a música\s+)(?!(?:(?:a|the) (?:música|musica|song|track)|${POLITE})[^\p{L}\p{N}]*$)(.+?)(?:[,\s]+(?:da|from the|from|out of the) (?:fila|lista|queue|list))?(?:[,\s]+(?:${POLITE}))?[^\p{L}\p{N}]*$`,
+  "iu",
+);
 // Fallback when the model finds no song for a play request: the first word after the name is taken as the verb and the rest as the song.
 // shortcut: a verb of several words, as in "add to the queue X", stays in the query; upgrade if such phrases show up in the log.
 export const INTENT_QUERY_PATTERN = new RegExp(
@@ -203,6 +212,8 @@ export const CONTROL_PATTERNS: Record<SpokenName, RegExp> = {
       "(?:(?:play |put on |go to )?the )?next|change (?:the|this) (?:song|music|track)",
       `saltar?|avançar?|pular?|passar? [àa] frente|(?:(?:${PUT}|passar?|saltar?|avançar?) )?(?:(?:para )?[àa] )?(?:pr[óo]xima|seguinte)`,
       "(?:mudar?|trocar?) (?:de|a|esta|essa) (?:música|faixa)",
+      // A bare "Joana, remove." takes out the playing song, as `!remove 0` does. Not "remove a música...", which was cut off before the name.
+      String.raw`(?:${REMOVE_VERBS})(?=[.!]?\s*$)`,
     ].join("|"),
   ),
   // Plays something else, so the skipped song may be replaced by a related one.
@@ -228,7 +239,7 @@ export const INTENT_MIN_CONFIDENCE = 0.25;
 export const INTENT_PLAY_MIN_CONFIDENCE = 0.7;
 export const INTENT_CONFIDENCE_DECIMALS = 2;
 // The labels are the ones the local model in intent/model was trained on, so changing them needs retraining.
-export const INTENT_COMMANDS: Record<string, SpokenCommand["name"] | undefined> = {
+export const INTENT_COMMANDS: Record<string, SpokenName | typeof PLAY_COMMAND | undefined> = {
   // The song name comes from the model, or from INTENT_QUERY_PATTERN when it finds none.
   "play a specific song or artist": PLAY_COMMAND,
   "play a different song": OTHER_COMMAND,
@@ -258,11 +269,12 @@ export const TEXT = {
     "`!play <song, artist or YouTube link>` - play a song, or add it to the queue",
     "`!pause`, `!resume`, `!skip`, `!stop` - control the music",
     "`!queue` - show what plays next",
-    "`!remove <number>` - remove that song from the queue",
+    "`!remove <number>` - remove that song from the queue, or skip the playing one with 0",
     "`!listen on` / `!listen off` - let me hear you, or not",
     "`!leave` or `!disconnect` - leave the voice channel",
     "Short names: `!j`, `!p`, `!ps`, `!s`, `!st`, `!q`, `!rm`, `!l`, `!dc`",
     'Or just say "Joana, play Africa", "Joana, pause", "Joana, skip" in the voice channel.',
+    'Or say "Joana, remove Africa" to take a song out of the queue.',
   ].join("\n"),
   playUsage:
     "Add a song title, artist or YouTube link, such as `!play Africa`.",
@@ -285,6 +297,8 @@ export const TEXT = {
     `I couldn't play ${trackName(track)}, so I skipped it.`,
   skipped: (track: Track) => `Skipped ${trackName(track)}.`,
   removed: (track: Track) => `Removed ${trackName(track)} from the queue.`,
+  // The spoken name is not repeated, because the words may be private talk.
+  notInQueue: "No song in the queue has that name.",
   removeUsage: "Use `!remove <number>` with a number from `!queue`.",
   paused: "Paused.",
   resumed: "Resumed.",

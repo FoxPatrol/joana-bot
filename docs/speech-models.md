@@ -25,7 +25,7 @@ One speech-to-text model on our own machine writes the log, and its text decides
 1. **Build.** Compose passes it to the `Dockerfile`, which takes the files from the stage `model-<name>` and puts them in `models/speech`. The image holds only that model, and keeps its name in `IMAGE_SPEECH_MODEL`, which is what the bot reads. Without the setting, the `Dockerfile` default is used.
 2. **Start.** `loadTranscriber` imports the matching file from `src/models/` and loads the model once, before the bot logs in.
 
-Everything after that sees one function, `Transcribe`: 16 kHz mono samples of one utterance in, text out. `LiveTranscript` calls it after each half second of speech and once more at the end.
+Everything after that sees one function, `Transcribe`: 16 kHz mono samples of one utterance in, text out. `LiveTranscript` calls it after each half second of speech and once more at the end. It then fixes words any model mishears the same way, such as "Chmov" for the Portuguese "remove" (`MISHEARD_REMOVE_PATTERN`), so the log and the parser both see the right word.
 
 ### Swap to a model the bot already has
 

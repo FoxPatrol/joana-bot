@@ -1,4 +1,4 @@
-import { MAX_UTTERANCE_SAMPLES, TRANSCRIPT_WINDOW_SAMPLES } from './consts.ts';
+import { MAX_UTTERANCE_SAMPLES, MISHEARD_REMOVE_PATTERN, TRANSCRIPT_WINDOW_SAMPLES } from './consts.ts';
 import { words } from './match.ts';
 import { SPEECH_MODEL } from './settings.ts';
 import type { Transcribe } from './types.ts';
@@ -79,7 +79,7 @@ export class LiveTranscript {
       const samples = finished ?? this.#next!;
       if (!finished) this.#next = undefined;
       try {
-        const text = await this.#transcribe(samples);
+        const text = (await this.#transcribe(samples)).replace(MISHEARD_REMOVE_PATTERN, 'remove');
         // Silence after a phrase often changes only its case or punctuation.
         const spoken = words(text).join(' ');
         if (spoken && spoken !== this.#reported) {

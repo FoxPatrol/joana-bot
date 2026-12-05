@@ -77,6 +77,8 @@ const HELP_JOIN_LINE = '`!join`';
 const REMOVE_NO_ARGUMENT_TEXT = '!rm';
 const REMOVE_NOT_A_NUMBER_TEXT = '!rm abc';
 const REMOVE_FIRST_TEXT = '!rm 1';
+const REMOVE_ZERO_TEXT = '!remove 0';
+const NOTHING_PLAYING_REPLY = 'Nothing is playing.';
 const FIRST_TITLE = 'A';
 const SECOND_TITLE = 'B';
 const FIRST_SOURCE = 'first.webm';
@@ -84,9 +86,22 @@ const SECOND_SOURCE = 'second.webm';
 const QUEUED_FIRST: Track = { title: FIRST_TITLE, source: FIRST_SOURCE };
 const QUEUED_SECOND: Track = { title: SECOND_TITLE, source: SECOND_SOURCE };
 const REMOVE_USAGE_CASES = [REMOVE_NO_ARGUMENT_TEXT, REMOVE_NOT_A_NUMBER_TEXT, REMOVE_FIRST_TEXT];
-// With a queue of two: Number() reads "0x2" as 2, and 0 and 3 are out of range.
-const REMOVE_INVALID_CASES = [REMOVE_NOT_A_NUMBER_TEXT, '!rm 0x2', '!rm 0', '!rm 3'];
+// With a queue of two: Number() reads "0x2" as 2, and 3 is out of range. 0 is a skip now, see below.
+const REMOVE_INVALID_CASES = [REMOVE_NOT_A_NUMBER_TEXT, '!rm 0x2', '!rm 3'];
 const REMOVE_USAGE_REPLY = 'Use `!remove <number>` with a number from `!queue`.';
+const REMOVE_AMOR_TEXT = 'Joana remove a música Amor de Tia';
+const REMOVE_AFRICA_TEXT = 'Joana remove Africa';
+// The name is only punctuation, so the query has no words.
+const REMOVE_NO_NAME_TEXT = 'Joana, remove a música ...';
+const YOUNGBLOOD_TITLE = 'Youngblood';
+const YOUNGBLOOD_SOURCE = 'youngblood.webm';
+const AMOR_TITLE = 'Amor de Tia 💖 Uma Música Linda';
+const AMOR_SOURCE = 'amor.webm';
+const QUEUED_YOUNGBLOOD: Track = { title: YOUNGBLOOD_TITLE, source: YOUNGBLOOD_SOURCE };
+const QUEUED_AMOR: Track = { title: AMOR_TITLE, source: AMOR_SOURCE };
+const REMOVED_AMOR_REPLY = 'Removed **Amor de Tia 💖 Uma Música Linda** from the queue.';
+const NOT_IN_QUEUE_REPLY = 'No song in the queue has that name.';
+const SKIPPED_AMOR_REPLY = 'Skipped **Amor de Tia 💖 Uma Música Linda**.';
 
 // Stays open after one silence frame, so the track never ends on its own.
 const SILENCE_FRAME = Buffer.from([0xf8, 0xff, 0xfe]);
@@ -455,6 +470,53 @@ test('a play request heard by the model gives its song name to find', async (t) 
   assert.equal(find.mock.calls[0].arguments[0], YOUNG_BLOOD_QUERY);
 });
 
+test('a spoken remove takes out the matching track and leaves the rest of the queue', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.queue.push(QUEUED_YOUNGBLOOD, QUEUED_AMOR);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, REMOVE_AMOR_TEXT, post);
+  assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD]);
+  assert.deepEqual(posts, [REMOVED_AMOR_REPLY]);
+});
+
+test('a spoken remove of the playing song skips it', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = QUEUED_AMOR;
+  player.queue.push(QUEUED_YOUNGBLOOD);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, REMOVE_AMOR_TEXT, post);
+  assert.deepEqual(posts, [SKIPPED_AMOR_REPLY]);
+  assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD]);
+});
+
+test('a spoken remove with no match leaves the queue and says no song matches', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.queue.push(QUEUED_YOUNGBLOOD, QUEUED_AMOR);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, REMOVE_AFRICA_TEXT, post);
+  assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD, QUEUED_AMOR]);
+  assert.deepEqual(posts, [NOT_IN_QUEUE_REPLY]);
+});
+
+test('a spoken remove with no song name changes nothing', async (t) => {
+  quiet(t);
+  const connection = await connectionFor(t);
+  const player = playerFor(connection);
+  player.current = QUEUED_AMOR;
+  player.queue.push(QUEUED_YOUNGBLOOD);
+  const { posts, post } = recorder();
+  await handleSpoken(connection, REMOVE_NO_NAME_TEXT, post);
+  assert.deepEqual(posts, [NOT_IN_QUEUE_REPLY]);
+  assert.deepEqual(player.current, QUEUED_AMOR);
+  assert.deepEqual(player.queue, [QUEUED_YOUNGBLOOD]);
+});
+
 test('a typed pause that works reacts and posts nothing', async (t) => {
   quiet(t);
   const connection = await connectionFor(t);
@@ -508,4 +570,15 @@ test('remove that cannot react still removes and replies', async (t) => {
   assert.deepEqual(posts, ['Removed **A** from the queue.']);
   assert.deepEqual(player.queue, [QUEUED_SECOND]);
   connection.destroy();
+});
+
+test('remove 0 skips the playing track and posts the skip reply', async (t) => {
+  const connection = await connectionFor(t);
+  playerFor(connection).current = CURRENT_TRACK;
+  const { posts } = await sendTo(REMOVE_ZERO_TEXT);
+  assert.deepEqual(posts, [SKIPPED_CURRENT]);
+});
+
+test('remove 0 says nothing is playing when there is no player', async () => {
+  assert.deepEqual(await replyTo(REMOVE_ZERO_TEXT), [NOTHING_PLAYING_REPLY]);
 });

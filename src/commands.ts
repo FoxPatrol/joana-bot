@@ -22,10 +22,11 @@ import {
 } from './consts.ts';
 import { readIntent } from './intent.ts';
 import { listenerFor, optIn, optOut } from './listen.ts';
+import { matches, words } from './match.ts';
 import { findTrack } from './music.ts';
 import { parseCommand, parseTyped } from './parse.ts';
 import { blip, getPlayer, playerFor, type GuildPlayer } from './player.ts';
-import type { ControlName } from './types.ts';
+import type { ControlName, Track } from './types.ts';
 import { connect } from './voice.ts';
 import { related } from './youtube.ts';
 
@@ -194,6 +195,16 @@ export async function handleSpoken(
     await request(guildId, command.query, false, post, () => spokenPlayer(connection), find);
     return;
   }
+  if (command.name === REMOVE_COMMAND) {
+    const player = getPlayer(guildId);
+    const query = words(command.query);
+    // No words, as in "Joana, remove...", would match every track.
+    const named = (track: Track) => query.length > 0 && matches(query, `${track.title} ${track.artist ?? ''}`);
+    if (player?.current && named(player.current)) return post(removeAt(guildId, 0)!.reply);
+    const index = player?.queue.findIndex(named) ?? -1;
+    post(index < 0 ? TEXT.notInQueue : removeAt(guildId, index + 1)!.reply);
+    return;
+  }
   if (command.name === OTHER_COMMAND) {
     // Read before the skip, which ends the song and may leave the queue empty.
     const link = current?.link;
@@ -220,10 +231,17 @@ async function queue(message: Message<true>) {
 
 async function remove(message: Message<true>, argument: string) {
   // Plain digits only: Number() would also read "0x2" or "1e0" as a position.
-  const removed = NUMBER_PATTERN.test(argument) ? getPlayer(message.guildId)?.remove(Number(argument)) : undefined;
-  if (!removed) return message.channel.send(TEXT.removeUsage);
+  const result = NUMBER_PATTERN.test(argument) ? removeAt(message.guildId, Number(argument)) : undefined;
+  if (!result) return message.channel.send(TEXT.removeUsage);
   // The reply names the song, so a missing Add Reactions permission loses nothing.
-  await Promise.all([message.react(TEXT.doneReaction).catch(() => {}), message.channel.send(TEXT.removed(removed))]);
+  await Promise.all([result.done && message.react(TEXT.doneReaction).catch(() => {}), message.channel.send(result.reply)]);
+}
+
+/** Takes the track at a 1-based queue position out, or skips the playing one at 0. Undefined when there is none there. */
+function removeAt(guildId: string, position: number) {
+  if (position === 0) return controls[SKIP_COMMAND](guildId);
+  const removed = getPlayer(guildId)?.remove(position);
+  return removed && { done: true, reply: TEXT.removed(removed) };
 }
 
 async function listen(message: Message<true>, argument: string) {

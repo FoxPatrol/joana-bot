@@ -140,6 +140,21 @@ test('text is reported again only when its words change', async () => {
   assert.deepEqual(texts, ['Hello John.', 'Hello Joanna.', 'Hello Joanna, play']);
 });
 
+test('the misheard "Chmov" and "Chmów" are reported as "remove", in the live text and at the end', async () => {
+  // What the model wrote for "Joana, remove" in a real call. "Chmovs" is another word, so it stays.
+  const answers = ['Joana Chmov.', 'Joana Chmów, Chmovs'];
+  const { transcribe } = fakeTranscribe(async (call) => answers[call - 1]);
+  const texts: string[] = [];
+  const ends: string[] = [];
+  const transcript = new LiveTranscript(transcribe, (text) => texts.push(text), (text) => ends.push(text));
+  addPackets(transcript, HALF_SECOND_PACKETS);
+  await settle();
+  transcript.end();
+  await settle();
+  assert.deepEqual(texts, ['Joana remove.', 'Joana remove, Chmovs']);
+  assert.deepEqual(ends, ['Joana remove, Chmovs']);
+});
+
 test('empty text is not reported', async () => {
   const { lengths, transcribe } = fakeTranscribe(async () => '');
   const texts: string[] = [];
