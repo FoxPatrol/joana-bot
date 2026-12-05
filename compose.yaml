@@ -32,6 +32,8 @@ services:
   # Works out what people want. No env_file, because it must not get the Discord token.
   intent:
     build: ./intent
+    # Runs, and is built, only with INTENT=true in .env: the npm scripts turn on profile intent-true.
+    profiles: ["intent-${INTENT:-false}"]
     init: true
     restart: unless-stopped
     mem_limit: 3g

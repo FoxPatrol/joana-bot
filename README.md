@@ -46,7 +46,7 @@ No GPU is needed. Everything runs on the CPU:
 
 4. Join a voice channel and type `!join`, or `!play` with a song name.
 
-> **Intent model:** the trained intent model is not in this repo. Without it the `intent` container fails to start. The bot still works, but it only understands the fixed phrases listed below.
+> **Intent model:** off by default. Set `INTENT=true` in `.env` to build and run the `intent` container (about 4 GB more). The trained model is not in this repo: without `intent/model/` the container fails to start, and the bot only understands the fixed phrases listed below. Use the npm scripts, not plain `docker compose up`, and run `npm stop` before you turn it off, or the container keeps running.
 
 ## Talking to Joana
 

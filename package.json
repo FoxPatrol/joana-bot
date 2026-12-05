@@ -7,13 +7,13 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "start": "docker compose up --build --detach",
-    "dev": "docker compose up --build --watch",
-    "stop": "docker compose down",
+    "start": "docker compose --profile intent-true up --build --detach",
+    "dev": "docker compose --profile intent-true up --build --watch",
+    "stop": "docker compose --profile '*' down",
     "check": "tsc --noEmit",
-    "test": "tsx --test src/*.test.ts bench/*.test.ts",
+    "test": "INTENT=true tsx --test src/*.test.ts bench/*.test.ts",
     "bench": "docker compose run --build --rm --volume ./bench:/app/bench bot node --import tsx bench/run.ts",
-    "compare": "docker compose run --rm --no-deps --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts"
+    "compare": "docker compose run --rm --no-deps --env INTENT=true --volume ./src:/app/src:ro --volume ./intent/eval:/app/intent/eval:ro bot node --import tsx intent/eval/compare.ts"
   },
   "dependencies": {
     "@discordjs/opus": "^0.11.0",

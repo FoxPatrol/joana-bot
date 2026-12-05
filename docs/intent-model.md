@@ -3,6 +3,8 @@ title: Intent model
 summary: How the bot understands phrases that match no command pattern, how well it does, and how to change what it recognizes
 covers:
   - src/intent.ts
+  - src/settings.ts
+  - compose.yaml
   - intent/*
 ---
 
@@ -16,6 +18,7 @@ The command patterns only know fixed phrases. This part handles the rest, such a
 
 ## How it works
 
+0. All of this runs only with `INTENT=true` in `.env` (`USE_INTENT` in `src/settings.ts`). Otherwise `readIntent` returns nothing, and Compose neither builds nor starts the container: its profile is `intent-${INTENT}`, and the npm scripts turn on only `intent-true`.
 1. `handleSpoken` tries the patterns first. A match never reaches the model.
 2. The model is asked only if the phrase starts with "Joana", with at most one word such as "hey" before it. "I told Joana that..." talks about her, so it is ignored.
 3. `readIntent` sends the text and the labels to the `intent` container. It leaves out "resume" while music plays, and "pause" while it is paused.
@@ -75,6 +78,8 @@ The labels in `INTENT_COMMANDS` in `src/consts.ts` are the exact ones the model 
 - **Resources:** the image takes about 4 GB of disk. The container uses 1.6 GB of memory when idle and peaked at 2.8 GB while loading, so `mem_limit` is 3 GB. An answer takes about 0.2 s, at most 0.34 s in the test.
 
 ## Decisions
+
+- 2026-12-05: off by default behind `INTENT`, because it costs about 4 GB and needs a model not in the repo. One flag drives both the bot and Compose through the profile name `intent-${INTENT}`.
 
 - 2026-12-05: a model that picks from a list, because it is fast and cannot invent commands. Rejected: a chat model such as Qwen3.5, which writes its answer word by word, and Jev, which runs in the cloud.
 - 2026-12-05: one model decides both whether the bot is meant and what is wanted, because two in a row add up their errors. Labels for ordinary talk do the first part.

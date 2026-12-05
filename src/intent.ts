@@ -11,11 +11,12 @@ import {
   PLAY_COMMAND,
   RESUME_COMMAND,
 } from './consts.ts';
+import { USE_INTENT } from './settings.ts';
 import type { SpokenCommand } from './types.ts';
 
-/** Asks the intent service what a text said to Joana wants. Undefined when it is not said to her, unsure, or the service fails. A play request takes its song name from the model, or else from the text, and is undefined without one. */
+/** Asks the intent service what a text said to Joana wants. Undefined when INTENT is off, it is not said to her, unsure, or the service fails. A play request takes its song name from the model, or else from the text, and is undefined without one. */
 export async function readIntent(text: string, paused: boolean): Promise<SpokenCommand | undefined> {
-  if (!ADDRESSED_PATTERN.test(text)) return;
+  if (!USE_INTENT || !ADDRESSED_PATTERN.test(text)) return;
   // Labels for the state we are not in are left out, so the model cannot pick a command that does nothing.
   const unwanted = paused ? PAUSE_COMMAND : RESUME_COMMAND;
   const labels = Object.keys(INTENT_COMMANDS).filter((label) => INTENT_COMMANDS[label] !== unwanted);
