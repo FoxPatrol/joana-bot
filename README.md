@@ -14,13 +14,13 @@ Speech becomes text on your own machine. Audio never leaves it and is never save
 
 You need Docker with Compose. No GPU is needed. Everything runs on the CPU.
 
-| Part                                    | CPU                                       | RAM                      | Disk                  |
-| --------------------------------------- | ----------------------------------------- | ------------------------ | --------------------- |
-| Bot (Node, ffmpeg, yt-dlp)              | Low, ffmpeg only while music plays        | ~0.1 GB                  | ~1.8 GB               |
-| Parakeet, the speech-to-text model      | 2 threads, while people talk              | ~0.85 GB                 | ~0.7 GB               |
-| GLiNER, the intent model (with PyTorch) | 2 cores, only for unusual phrases         | 1.6 GB, 2.8 GB at start  | ~4 GB                 |
-| Saved songs                             | none                                      | none                     | Grows with each song  |
-| **Total**                               | **4 cores**                               | **4 GB or more**         | **10 GB or more**     |
+| Part                                    | CPU                                | RAM                     | Disk                 |
+| --------------------------------------- | ---------------------------------- | ----------------------- | -------------------- |
+| Bot (Node, ffmpeg, yt-dlp)              | Low, ffmpeg only while music plays | ~0.1 GB                 | ~1.8 GB              |
+| Parakeet, the speech-to-text model      | 2 threads, while people talk       | ~0.85 GB                | ~0.7 GB              |
+| GLiNER, the intent model (with PyTorch) | 2 cores, only for unusual phrases  | 1.6 GB, 2.8 GB at start | ~4 GB                |
+| Saved songs                             | none                               | none                    | Grows with each song |
+| **Total**                               | **4 cores**                        | **4 GB or more**        | **10 GB or more**    |
 
 Measured on an Intel i5-12400F with one Discord server. More busy servers need more CPU.
 
@@ -65,19 +65,19 @@ Tips:
 
 Type these in any text channel the bot can see:
 
-| Command                         | Short   | What it does                                       |
-| ------------------------------- | ------- | -------------------------------------------------- |
-| `!join`                         | `!j`    | Join your voice channel                            |
-| `!play <song, artist or link>`  | `!p`    | Play a song, or add it to the queue                |
-| `!pause`                        | `!ps`   | Pause the music                                    |
-| `!resume`                       |         | Resume the music                                   |
-| `!skip`                         | `!s`    | Skip to the next song                              |
-| `!stop`                         | `!st`   | Stop the music and clear the queue                 |
-| `!queue`                        | `!q`    | Show what plays next                               |
-| `!remove <number>`              | `!rm`   | Remove that song from the queue, 0 skips this one  |
-| `!listen on` / `!listen off`    | `!l`    | Let the bot hear you, or not                       |
-| `!leave`                        | `!dc`   | Leave the voice channel                            |
-| `!help`                         |         | Show this list in Discord                          |
+| Command                        | Short | What it does                                      |
+| ------------------------------ | ----- | ------------------------------------------------- |
+| `!join`                        | `!j`  | Join your voice channel                           |
+| `!play <song, artist or link>` | `!p`  | Play a song, or add it to the queue               |
+| `!pause`                       | `!ps` | Pause the music                                   |
+| `!resume`                      |       | Resume the music                                  |
+| `!skip`                        | `!s`  | Skip to the next song                             |
+| `!stop`                        | `!st` | Stop the music and clear the queue                |
+| `!queue`                       | `!q`  | Show what plays next                              |
+| `!remove <number>`             | `!rm` | Remove that song from the queue, 0 skips this one |
+| `!listen on` / `!listen off`   | `!l`  | Let the bot hear you, or not                      |
+| `!leave`                       | `!dc` | Leave the voice channel                           |
+| `!help`                        |       | Show this list in Discord                         |
 
 The bot ignores all other messages, and never logs or saves them.
 
@@ -88,7 +88,7 @@ The bot ignores all other messages, and never logs or saves them.
 
 Each YouTube song is saved once, so later requests such as "pokerface" or "poker lady gaga" find the saved copy. `docker compose down --volumes` deletes all saved songs.
 
-If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-dlp`. Using it breaks YouTube's terms, so keep this bot private.
+If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-dlp`.
 
 ## Privacy
 
@@ -99,12 +99,12 @@ If YouTube songs stop working, run `npm start` again. It fetches the latest `yt-
 
 ## Running
 
-| Command         | What it does                                                         |
-| --------------- | -------------------------------------------------------------------- |
-| `npm start`     | Run in the background. Restarts after a crash or reboot              |
-| `npm stop`      | Stop and remove the bot                                              |
-| `npm run dev`   | Show the log and restart on code edits. Ctrl+C stops it              |
-| `docker compose logs --follow` | Show the log of a running bot                         |
+| Command                        | What it does                                            |
+| ------------------------------ | ------------------------------------------------------- |
+| `npm start`                    | Run in the background. Restarts after a crash or reboot |
+| `npm stop`                     | Stop and remove the bot                                 |
+| `npm run dev`                  | Show the log and restart on code edits. Ctrl+C stops it |
+| `docker compose logs --follow` | Show the log of a running bot                           |
 
 Run `npm start` again after changing `.env`.
 
