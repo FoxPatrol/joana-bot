@@ -69,6 +69,7 @@ Edit `INTENT_COMMANDS` in `src/consts.ts`. The container takes any labels, so it
 - 2026-12-05: a model that picks from a list, because it is fast and cannot invent commands. Rejected: a chat model such as Qwen3.5, which writes its answer word by word, and Jev, which runs in the cloud.
 - 2026-12-05: one model decides both whether the bot is meant and what is wanted, because two in a row add up their errors. Labels for ordinary talk do the first part.
 - 2026-12-05: the word list stays first, because the model alone got 30 of 65 direct commands right and cannot find song names. Rejected: using only the model.
+- 2026-12-05: GLiNER2.5-multi-Decide stays, after trying two others on the same CPU. Rejected: Mica v0.5 4B, which got 4 of 5 phrases right against 3, but takes about 8 s per phrase when the bot waits 3 s, and GLiNER2.5-Decide-1B, which is 4 times slower and worse in Portuguese. Numbers and scripts are in [MODELS.md](../intent/eval/MODELS.md).
 - 2026-12-05: its own container, because it needs Python and PyTorch, and a crash must not stop the music.
 
 ## Related
